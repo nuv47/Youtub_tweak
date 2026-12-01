@@ -15,7 +15,7 @@ const style = '<style>#movie_player{position:relative;width:800px;height:400px}.
 const toolbox = '#toolBox_extension_codehemu_x';
 const speed = '.SpeedControl_Extension_Btn_X';
 
-async function fixture(t, { home = false, speedEnabled = true, clock = false } = {}) {
+async function fixture(t, { home = false, speedEnabled = true, clock = false, watchPlayer = player } = {}) {
   const page = await browser.newPage({ acceptDownloads: true });
   if (clock)
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
@@ -24,7 +24,7 @@ async function fixture(t, { home = false, speedEnabled = true, clock = false } =
   t.after(() => assert.deepEqual(errors, []));
   t.after(() => page.close());
   await page.route('**/*', route => route.fulfill({
-    contentType: 'text/html', body: `<!doctype html>${style}<body>${home ? '' : player}</body>`
+    contentType: 'text/html', body: `<!doctype html>${style}<body>${home ? '' : watchPlayer}</body>`
   }));
   await page.addInitScript(enabled => {
     window.intervals = [];
@@ -89,6 +89,22 @@ test('home starts without polling, late and replaced player controls mount once'
   assert.equal(await page.locator('#SpeedControl_Extension_Speed-Options').count(), 1);
   assert.deepEqual(await page.locator('video').evaluate(v => [v.playbackRate, v.loop]), [1.5, true]);
   await page.locator('#youtube-extension-text-box').waitFor({ state: 'detached' });
+});
+
+test('a theater-mode reload mounts working controls on the full-bleed player', async t => {
+  const theaterPlayer = player.replace('<ytd-watch-flexy ', '<ytd-watch-flexy theater full-bleed-player ')
+    .replace('id="player-container-outer"', 'id="player-full-bleed-container"');
+  const page = await fixture(t, { watchPlayer: theaterPlayer });
+  assert.equal(await page.locator(speed).count(), 1);
+  assert.equal(await page.locator(toolbox).count(), 1);
+  await page.locator(speed).hover();
+  await page.locator('[data-speed="1.5"]').click();
+  await page.locator(toolbox).hover();
+  await page.getByTitle('Loop', { exact: true }).click();
+  await page.reload();
+  assert.equal(await page.locator(speed).innerText(), '1.5×');
+  assert.equal(await page.locator(toolbox).count(), 1);
+  assert.deepEqual(await page.locator('video').evaluate(v => [v.playbackRate, v.loop]), [1.5, true]);
 });
 
 test('theme switch preserves other YouTube PREF settings and flags', async t => {
