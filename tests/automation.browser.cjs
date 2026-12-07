@@ -203,3 +203,52 @@ test('home player ignores class changes on its controls and reacts to a minimize
   await page.addScriptTag({ path: userscript });
   assert.deepEqual(await page.evaluate(() => window.exercisePlayer()), { noiseQueries: 0, closeClicks: 1 });
 });
+
+test('Framegen replaces a disabled root and clicks the new active control once', async t => {
+  const page = await fixture(t, watch('<div class="fc-controls-root"><button disabled class="fc-side" aria-label="Toggle Framegen" aria-pressed="false"></button></div>'));
+  await page.addScriptTag({path: userscript});
+  await page.clock.runFor(3200);
+  await page.locator('.fc-controls-root').evaluate(old => {
+    const root = old.cloneNode(true);
+    root.firstChild.disabled = false;
+    window.clicks = 0;
+    root.firstChild.onclick = () => clicks++;
+    old.replaceWith(root);
+  });
+  await page.clock.runFor(100);
+  assert.equal(await page.evaluate(() => clicks), 1);
+  await page.clock.runFor(16000);
+  assert.equal(await page.evaluate(() => clicks), 1);
+});
+
+test('Summary detects unhide on the ancestor of watch metadata', async t => {
+  const page = await fixture(t, '<meta charset="utf-8">' + watch('<div id="primary" hidden><ytd-watch-metadata><button aria-label="질문하기">Ask</button></ytd-watch-metadata></div>'));
+  await page.locator('#primary button').evaluate(button => {
+    window.asks = 0;
+    button.onclick = () => asks++;
+  });
+  await page.addScriptTag({path: userscript});
+  await page.clock.runFor(3200);
+  assert.equal(await page.evaluate(() => asks), 0);
+  await page.locator('#primary').evaluate(el => { el.hidden = false; });
+  await page.clock.runFor(100);
+  assert.equal(await page.evaluate(() => asks), 1);
+  await page.clock.runFor(12000);
+  assert.equal(await page.evaluate(() => asks), 1);
+});
+
+test('home closes a miniplayer inserted beside the page manager without player events', async t => {
+  const page = await fixture(t, '<ytd-app><div id="page-manager"></div></ytd-app>', '/');
+  await page.addScriptTag({path: userscript});
+  await page.evaluate(() => {
+    window.closeClicks = 0;
+    const mini = document.createElement('ytd-miniplayer');
+    mini.innerHTML = '<div id="movie_player"><button class="ytp-miniplayer-close-button">Close</button></div>';
+    mini.querySelector('button').onclick = () => closeClicks++;
+    document.querySelector('ytd-app').append(mini);
+  });
+  await page.clock.runFor(1);
+  assert.equal(await page.evaluate(() => closeClicks), 1);
+  await page.clock.runFor(16000);
+  assert.equal(await page.evaluate(() => closeClicks), 1);
+});

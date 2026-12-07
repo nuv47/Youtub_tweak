@@ -5,7 +5,7 @@
 // @description       A userscript that enhances YouTube with multiple useful features: optimized video details layout, screenshot capture, dark/light theme toggle, fast-forward controls, and more.
 // @description:ko    YouTube를 다양한 유용한 기능으로 개선하는 사용자 스크립트로, 최적화된 비디오 상세 페이지 레이아웃, 스크린샷 캡처, 다크/라이트 테마 전환, 빠른 앞으로 감기 제어 등을 제공합니다.
 // @namespace   youtub_adguard_local
-// @version     1.1.5.18
+// @version     1.1.5.19
 // @updateURL   https://raw.githubusercontent.com/nuv47/Youtub_tweak/main/main.user.js
 // @downloadURL https://raw.githubusercontent.com/nuv47/Youtub_tweak/main/main.user.js
 // @author      Thalrien.vx,CY Fung
@@ -22,47 +22,10 @@
 // @grant       GM_getValue
 // @grant       GM_addElement
 // ==/UserScript==
-// CUSTOM[MERGE-GUIDE] 원본 병합 때 CUSTOM[ 를 검색해 개조 동작과 호출부를 함께 유지한다.
-// CUSTOM[MERGE-GUIDE] 비교 기준은 Greasy Fork 560618 원본 v1.1.5이며, 최신 원본 전체로 덮어쓰지 않는다.
-// CUSTOM[MERGE-GUIDE] 원본: https://greasyfork.org/scripts/560618
-// CUSTOM[METADATA] 위의 youtub 이름, en/ko 설명, 별도 namespace, 자체 GitHub 업데이트 주소를 유지한다.
-// CUSTOM[METADATA] www.youtube.com HTTPS 범위와 현재 필요한 GM 권한만 유지하고 배포 시 자체 버전을 올린다.
-// CUSTOM[MERGE-GUIDE] 삭제한 불필요한 권한, 상시 타이머, 전역 Trusted Types 우회도 원본에서 되살리지 않는다.
-// CUSTOM[PRIVACY] 외부 동영상 다운로드 기능·제휴 링크·탭 열기 권한은 제거했으므로 원본 병합 때 복원하지 않는다.
 (function () {
   'use strict';
 
   
-  /*!
-   * Before using this script, please make sure to read the information provided
-   * in the @description section, which includes an overview of the script’s
-   * features and the privacy notice. By continuing to use this script, you
-   * acknowledge that you have read and understood the relevant content.
-   * If you do not agree, please stop using the script immediately.
-   *
-   * 
-   * Copyright (c) 2024 - 2026, Thalrien.vx,CY Fung.
-   * All rights reserved.
-   *
-   * Permission is hereby granted, free of charge, to any person obtaining a copy
-   * of this software and associated documentation files (the "Software"), to deal
-   * in the Software without restriction, including without limitation the rights
-   * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-   * copies of the Software, and to permit persons to whom the Software is
-   * furnished to do so, subject to the following conditions:
-   *
-   * The above copyright notice and this permission notice shall be included in
-   * all copies or substantial portions of the Software.
-   *
-   * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-   * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-   * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-   * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-   * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-   * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-   * SOFTWARE.
-   *
-   */
 
 
   var css_248z$2 = "@keyframes relatedElementProvided{0%{background-position-x:3px}to{background-position-x:4px}}html[tabview-loaded=icp] #related.ytd-watch-flexy{animation:relatedElementProvided 1ms linear 0s 1 normal forwards}html[tabview-loaded=icp] #right-tabs #related.ytd-watch-flexy,html[tabview-loaded=icp] #right-tabs ytd-expander#expander,html[tabview-loaded=icp] [hidden] #related.ytd-watch-flexy,html[tabview-loaded=icp] [hidden] ytd-expander#expander,html[tabview-loaded=icp] ytd-comments ytd-expander#expander{animation:initial}#secondary.ytd-watch-flexy{position:relative}#secondary-inner.style-scope.ytd-watch-flexy{height:100%}ytd-watch-flexy #secondary{--tyt-secondary-mt:var(--ytd-margin-6x);--tyt-secondary-mb:var(--ytd-margin-6x);--tyt-secondary-mr:var(--ytd-margin-6x)}ytd-watch-flexy[reduced-top-margin] #secondary{--tyt-secondary-mt:var(--ytd-margin-3x);--tyt-secondary-mb:var(--ytd-margin-3x)}secondary-wrapper{border:0;box-sizing:border-box;contain:size style;flex-wrap:nowrap;height:100%;left:0;max-height:calc(100vh - var(--ytd-toolbar-height, 56px));padding:0;padding-bottom:var(--tyt-secondary-mb);padding-right:var(--tyt-secondary-mr);padding-top:var(--tyt-secondary-mt);position:absolute;right:0;top:0}#right-tabs,secondary-wrapper{display:flex;flex-direction:column;margin:0}#right-tabs{flex-grow:1;padding:0;position:relative}[tyt-tab=\"\"] #right-tabs{flex-grow:0}[tyt-tab=\"\"] #right-tabs .tab-content{border:0}#right-tabs .tab-content{flex-grow:1}ytd-watch-flexy[hide-default-text-inline-expander] #primary.style-scope.ytd-watch-flexy ytd-text-inline-expander{display:none}ytd-watch-flexy:not([keep-comments-scroller]) #tab-comments.tab-content-hidden{--comment-pre-load-sizing:90px;border:0;contain:strict;display:block!important;height:var(--comment-pre-load-sizing)!important;left:2px;margin:0;overflow:hidden;padding:0;pointer-events:none!important;position:fixed!important;top:2px;visibility:collapse;width:var(--comment-pre-load-sizing)!important;z-index:-1}ytd-watch-flexy:not([keep-comments-scroller]) #tab-comments.tab-content-hidden ytd-comments#comments>ytd-item-section-renderer#sections{border:0;contain:strict;display:block!important;height:var(--comment-pre-load-sizing);margin:0;overflow:hidden;padding:0;width:var(--comment-pre-load-sizing)}ytd-watch-flexy:not([keep-comments-scroller]) #tab-comments.tab-content-hidden ytd-comments#comments>ytd-item-section-renderer#sections>#contents{border:0;contain:strict;display:flex!important;flex-direction:row;gap:60px;height:var(--comment-pre-load-sizing);margin:0;overflow:hidden;padding:0;width:var(--comment-pre-load-sizing)}ytd-watch-flexy:not([keep-comments-scroller]) #tab-comments.tab-content-hidden ytd-comments#comments #contents{--comment-pre-load-display:none}ytd-watch-flexy:not([keep-comments-scroller]) #tab-comments.tab-content-hidden ytd-comments#comments #contents>:last-child,ytd-watch-flexy:not([keep-comments-scroller]) #tab-comments.tab-content-hidden ytd-comments#comments #contents>:only-of-type{--comment-pre-load-display:block}ytd-watch-flexy:not([keep-comments-scroller]) #tab-comments.tab-content-hidden ytd-comments#comments #contents>*{display:var(--comment-pre-load-display)!important}#right-tabs #material-tabs{border:1px solid var(--ytd-searchbox-legacy-border-color);display:flex;overflow:hidden;padding:0;position:relative}[tyt-tab] #right-tabs #material-tabs{border-radius:var(--tyt-rounded-a1) var(--tyt-rounded-a1) var(--tyt-rounded-a1) var(--tyt-rounded-a1)}[tyt-tab^=\"#\"] #right-tabs #material-tabs{border-radius:var(--tyt-rounded-a1) var(--tyt-rounded-a1) 0 0}ytd-watch-flexy:not([is-two-columns_]) #right-tabs #material-tabs{outline:0}#right-tabs #material-tabs a.tab-btn[tyt-tab-content]>*{pointer-events:none}#right-tabs #material-tabs a.tab-btn[tyt-tab-content]>.font-size-right{display:none;pointer-events:auto}ytd-watch-flexy #right-tabs .tab-content{border:1px solid var(--ytd-searchbox-legacy-border-color);border-radius:0 0 var(--tyt-rounded-a1) var(--tyt-rounded-a1);border-top:0;box-sizing:border-box;display:block;display:flex;flex-direction:row;overflow:hidden;padding:0;position:relative;top:0}ytd-watch-flexy:not([is-two-columns_]) #right-tabs .tab-content{height:100%}ytd-watch-flexy #right-tabs .tab-content-cld{--tab-content-padding:var(--ytd-margin-4x);box-sizing:border-box;contain:layout paint;display:block;overflow:auto;padding:var(--tab-content-padding);position:relative;width:100%}#right-tabs,.tab-content,.tab-content-cld{animation:none;transition:none}#right-tabs #emojis.ytd-commentbox{inset:auto 0 auto 0;width:auto}ytd-watch-flexy[is-two-columns_] #right-tabs .tab-content-cld{contain:size style;height:100%;position:absolute;width:100%}ytd-watch-flexy #right-tabs .tab-content-cld.tab-content-hidden{contain:size layout paint style;display:none;width:100%}@supports (color:var(--tabview-tab-btn-define )){ytd-watch-flexy #right-tabs .tab-btn{background:var(--yt-spec-general-background-a)}html{--tyt-tab-btn-flex-grow:1;--tyt-tab-btn-flex-basis:0%;--tyt-tab-bar-color-1-def:#ff4533;--tyt-tab-bar-color-2-def:var(--yt-sys-color-baseline--genai-4,var(--yt-sys-color-baseline--static-brand-red,var(--accent-color,var(--yt-brand-light-red))));--tyt-tab-bar-color-1:var(--main-color,var(--tyt-tab-bar-color-1-def));--tyt-tab-bar-color-2:var(--main-color,var(--tyt-tab-bar-color-2-def));--tyt-tab-text-primary:var(--yt-sys-color-baseline--text-primary,var(--yt-spec-text-primary));--tyt-tab-text-secondary:var(--yt-sys-color-baseline--text-secondary,var(--yt-spec-text-secondary))}ytd-watch-flexy #right-tabs .tab-btn[tyt-tab-content]{--tyt-tab-btn-color:var(--tyt-tab-text-secondary);background-color:var(--ytd-searchbox-legacy-button-color);border:0;border-bottom:4px solid transparent;color:var(--tyt-tab-btn-color);cursor:pointer;display:inline-block;flex-basis:0%;flex-basis:var(--tyt-tab-btn-flex-basis);flex-grow:1;flex-grow:var(--tyt-tab-btn-flex-grow);flex-shrink:1;font-size:12px;font-weight:500;line-height:18px;overflow:hidden;padding:14px 8px 10px;position:relative;text-align:center;text-decoration:none;text-overflow:clip;text-transform:uppercase;text-transform:var(--yt-button-text-transform,inherit);transition:border .2s linear .1s;white-space:nowrap}ytd-watch-flexy #right-tabs .tab-btn[tyt-tab-content]>svg{fill:var(--iron-icon-fill-color,currentcolor);stroke:var(--iron-icon-stroke-color,none);color:var(--yt-button-color,inherit);height:18px;margin-right:0;opacity:.5;padding-right:0;vertical-align:bottom}ytd-watch-flexy #right-tabs .tab-btn{--tabview-btn-txt-ml:8px}ytd-watch-flexy[tyt-comment-disabled] #right-tabs .tab-btn[tyt-tab-content=\"#tab-comments\"]{--tabview-btn-txt-ml:0px}ytd-watch-flexy #right-tabs .tab-btn[tyt-tab-content]>svg+span{margin-left:var(--tabview-btn-txt-ml)}ytd-watch-flexy #right-tabs .tab-btn[tyt-tab-content] svg{pointer-events:none}ytd-watch-flexy #right-tabs .tab-btn[tyt-tab-content].active{--tyt-tab-btn-color:var(--tyt-tab-text-primary);background-color:var(--ytd-searchbox-legacy-button-focus-color);border-bottom-color:var(--tyt-tab-bar-color-1);border-bottom:2px solid var(--tyt-tab-bar-color-2);font-weight:500;outline:0}ytd-watch-flexy #right-tabs .tab-btn[tyt-tab-content].active svg{opacity:.9}ytd-watch-flexy #right-tabs .tab-btn[tyt-tab-content]:not(.active):hover{--tyt-tab-btn-color:var(--tyt-tab-text-primary);background-color:var(--ytd-searchbox-legacy-button-hover-color)}ytd-watch-flexy #right-tabs .tab-btn[tyt-tab-content]:not(.active):hover svg{opacity:.9}ytd-watch-flexy #right-tabs .tab-btn[tyt-tab-content]{user-select:none!important}ytd-watch-flexy #right-tabs .tab-btn[tyt-tab-content].tab-btn-hidden{display:none}ytd-watch-flexy[tyt-comment-disabled] #right-tabs .tab-btn[tyt-tab-content=\"#tab-comments\"],ytd-watch-flexy[tyt-comment-disabled] #right-tabs .tab-btn[tyt-tab-content=\"#tab-comments\"]:hover{--tyt-tab-btn-color:var(--yt-sys-color-baseline--text-disabled,var(--yt-spec-text-disabled))}ytd-watch-flexy[tyt-comment-disabled] #right-tabs .tab-btn[tyt-tab-content=\"#tab-comments\"] span#tyt-cm-count:empty{display:none}ytd-watch-flexy #right-tabs .tab-btn span#tyt-cm-count:empty:after{color:currentColor;display:inline-block;font-size:inherit;text-align:left;transform:scaleX(.8);width:4em}}@supports (color:var(--tyt-cm-count-define )){ytd-watch-flexy{--tyt-x-loading-content-letter-spacing:2px}html{--tabview-text-loading:\"Loading\";--tabview-text-fetching:\"Fetching\";--tabview-panel-loading:var(--tabview-text-loading)}html:lang(ja){--tabview-text-loading:\"読み込み中\";--tabview-text-fetching:\"フェッチ..\"}html:lang(ko){--tabview-text-loading:\"로딩..\";--tabview-text-fetching:\"가져오기..\"}html:lang(zh-Hant){--tabview-text-loading:\"載入中\";--tabview-text-fetching:\"擷取中\"}html:lang(zh-Hans){--tabview-text-loading:\"加载中\";--tabview-text-fetching:\"抓取中\"}html:lang(ru){--tabview-text-loading:\"Загрузка\";--tabview-text-fetching:\"Получение\"}ytd-watch-flexy #right-tabs .tab-btn span#tyt-cm-count:empty:after{content:var(--tabview-text-loading);letter-spacing:var(--tyt-x-loading-content-letter-spacing)}}@supports (color:var(--tabview-font-size-btn-define )){.font-size-right{align-content:space-evenly;bottom:0;display:inline-flex;flex-direction:column;justify-content:space-evenly;padding:4px 0;pointer-events:none;position:absolute;right:0;top:0;width:16px}html body ytd-watch-flexy.style-scope .font-size-btn{user-select:none!important}.font-size-btn{--tyt-font-size-btn-display:none;background-color:var(--yt-spec-badge-chip-background);box-sizing:border-box;color:var(--tyt-tab-text-secondary);cursor:pointer;display:var(--tyt-font-size-btn-display,none);font-family:Menlo,Lucida Console,Monaco,Consolas,monospace;font-weight:900;height:12px;line-height:100%;margin:0;padding:0;pointer-events:all;position:relative;transform-origin:left top;transition:background-color 90ms linear,color 90ms linear;width:12px}.font-size-btn:hover{background-color:var(--tyt-tab-text-primary);color:var(--yt-spec-general-background-a)}@supports (zoom:0.5){.tab-btn .font-size-btn{--tyt-font-size-btn-display:none}.tab-btn.active:hover .font-size-btn{--tyt-font-size-btn-display:inline-block}}}body ytd-watch-flexy:not([is-two-columns_]) #columns.ytd-watch-flexy{flex-direction:column}body ytd-watch-flexy:not([is-two-columns_]) #secondary.ytd-watch-flexy{box-sizing:border-box;display:block;width:100%}body ytd-watch-flexy:not([is-two-columns_]) #secondary.ytd-watch-flexy secondary-wrapper{contain:content;height:auto;padding-left:var(--ytd-margin-6x)}body ytd-watch-flexy:not([is-two-columns_]) #secondary.ytd-watch-flexy secondary-wrapper #right-tabs{overflow:auto}[tyt-chat=\"+\"]{--tyt-chat-grow:1}[tyt-chat=\"+\"] secondary-wrapper>[tyt-chat-container]{display:flex;flex-direction:column;flex-grow:var(--tyt-chat-grow);flex-shrink:0}[tyt-chat=\"+\"] secondary-wrapper>[tyt-chat-container]>#chat{flex-grow:var(--tyt-chat-grow)}ytd-watch-flexy[is-two-columns_]:not([theater]) #columns.style-scope.ytd-watch-flexy{min-height:calc(100vh - var(--ytd-toolbar-height, 56px))}ytd-watch-flexy[is-two-columns_]:not([full-bleed-player]) ytd-live-chat-frame#chat{height:auto!important;min-height:auto!important}ytd-watch-flexy[tyt-tab^=\"#\"]:not([is-two-columns_]):not([tyt-chat=\"+\"]) #right-tabs{min-height:var(--ytd-watch-flexy-chat-max-height)}body ytd-watch-flexy:not([is-two-columns_]) #chat.ytd-watch-flexy{margin-top:0}body ytd-watch-flexy:not([is-two-columns_]) ytd-watch-metadata.ytd-watch-flexy{margin-bottom:0}ytd-watch-metadata.ytd-watch-flexy ytd-metadata-row-container-renderer{display:none}#tab-info [show-expand-button] #expand-sizer.ytd-text-inline-expander{visibility:initial}#tab-info #collapse.button.ytd-text-inline-expander{display:none}#tab-info #social-links.style-scope.ytd-video-description-infocards-section-renderer>#left-arrow-container.ytd-video-description-infocards-section-renderer>#left-arrow,#tab-info #social-links.style-scope.ytd-video-description-infocards-section-renderer>#right-arrow-container.ytd-video-description-infocards-section-renderer>#right-arrow{border:6px solid transparent;opacity:.65}#tab-info #social-links.style-scope.ytd-video-description-infocards-section-renderer>#left-arrow-container.ytd-video-description-infocards-section-renderer>#left-arrow:hover,#tab-info #social-links.style-scope.ytd-video-description-infocards-section-renderer>#right-arrow-container.ytd-video-description-infocards-section-renderer>#right-arrow:hover{opacity:1}#tab-info #social-links.style-scope.ytd-video-description-infocards-section-renderer>div#left-arrow-container:before{background:transparent;content:\"\";display:block;height:40px;left:-20px;position:absolute;top:0;width:40px;z-index:-1}#tab-info #social-links.style-scope.ytd-video-description-infocards-section-renderer>div#right-arrow-container:before{background:transparent;content:\"\";display:block;height:40px;position:absolute;right:-20px;top:0;width:40px;z-index:-1}body ytd-watch-flexy[is-two-columns_][tyt-egm-panel_] #columns.style-scope.ytd-watch-flexy #panels.style-scope.ytd-watch-flexy{display:flex;flex-direction:column;flex-grow:1;flex-shrink:0}body ytd-watch-flexy[is-two-columns_][tyt-egm-panel_] #columns.style-scope.ytd-watch-flexy #panels.style-scope.ytd-watch-flexy ytd-engagement-panel-section-list-renderer[target-id][visibility=ENGAGEMENT_PANEL_VISIBILITY_EXPANDED]{display:flex;flex-direction:column;flex-grow:1;flex-shrink:0;height:0;max-height:none;min-height:auto}secondary-wrapper [visibility=ENGAGEMENT_PANEL_VISIBILITY_EXPANDED] #body.ytd-transcript-renderer:not(:empty),secondary-wrapper [visibility=ENGAGEMENT_PANEL_VISIBILITY_EXPANDED] #content.ytd-transcript-renderer:not(:empty),secondary-wrapper [visibility=ENGAGEMENT_PANEL_VISIBILITY_EXPANDED] ytd-transcript-renderer:not(:empty){flex-grow:1;height:auto;max-height:none;min-height:auto}secondary-wrapper #content.ytd-engagement-panel-section-list-renderer{position:relative}secondary-wrapper #content.ytd-engagement-panel-section-list-renderer>[panel-target-id]:only-child{contain:style size}secondary-wrapper #content.ytd-engagement-panel-section-list-renderer ytd-transcript-segment-list-renderer.ytd-transcript-search-panel-renderer{contain:strict;flex-grow:1}secondary-wrapper #content.ytd-engagement-panel-section-list-renderer ytd-transcript-segment-renderer.style-scope.ytd-transcript-segment-list-renderer,secondary-wrapper #content.ytd-engagement-panel-section-list-renderer ytd-transcript-segment-renderer.style-scope.ytd-transcript-segment-list-renderer>.segment{contain:layout paint style}body ytd-watch-flexy[theater] #secondary.ytd-watch-flexy{margin-top:var(--ytd-margin-3x);padding-top:0}body ytd-watch-flexy[theater] secondary-wrapper{margin-top:0;padding-top:0}body ytd-watch-flexy[theater] #chat.ytd-watch-flexy{margin-bottom:var(--ytd-margin-2x)}#tab-comments ytd-comments#comments [field-of-cm-count]{margin-top:0}#tab-info>ytd-expandable-video-description-body-renderer{margin-bottom:var(--ytd-margin-3x)}#tab-info [class]:last-child{margin-bottom:0;padding-bottom:0}#tab-info ytd-rich-metadata-row-renderer ytd-rich-metadata-renderer{max-width:none}ytd-watch-flexy[is-two-columns_] secondary-wrapper #chat.ytd-watch-flexy{margin-bottom:var(--ytd-margin-3x)}ytd-watch-flexy[tyt-tab] tp-yt-paper-tooltip{contain:content;white-space:nowrap}ytd-watch-info-text tp-yt-paper-tooltip.style-scope.ytd-watch-info-text{margin-bottom:-300px;margin-top:-96px}[hide-default-text-inline-expander] #bottom-row #description.ytd-watch-metadata{font-size:1.2rem;line-height:1.8rem}[hide-default-text-inline-expander] #bottom-row #description.ytd-watch-metadata yt-animated-rolling-number{font-size:inherit}[hide-default-text-inline-expander] #bottom-row #description.ytd-watch-metadata #info-container.style-scope.ytd-watch-info-text{align-items:center}ytd-watch-flexy[hide-default-text-inline-expander]{--tyt-bottom-watch-metadata-margin:6px}[hide-default-text-inline-expander] #bottom-row #description.ytd-watch-metadata>#description-inner.ytd-watch-metadata{margin:6px 12px}[hide-default-text-inline-expander] ytd-watch-metadata[title-headline-xs] h1.ytd-watch-metadata{font-size:1.8rem}ytd-watch-flexy[is-two-columns_][hide-default-text-inline-expander] #below.style-scope.ytd-watch-flexy ytd-merch-shelf-renderer{border:0;margin:0;padding:0}ytd-watch-flexy[is-two-columns_][hide-default-text-inline-expander] #below.style-scope.ytd-watch-flexy ytd-watch-metadata.ytd-watch-flexy{margin-bottom:6px}#tab-info yt-video-attribute-view-model .yt-video-attribute-view-model--horizontal .yt-video-attribute-view-model__link-container .yt-video-attribute-view-model__hero-section{flex-shrink:0}#tab-info yt-video-attribute-view-model .yt-video-attribute-view-model__overflow-menu{background:var(--yt-emoji-picker-category-background-color);border-radius:99px}#tab-info yt-video-attribute-view-model .yt-video-attribute-view-model--image-square.yt-video-attribute-view-model--image-large .yt-video-attribute-view-model__hero-section{max-height:128px}#tab-info yt-video-attribute-view-model .yt-video-attribute-view-model--image-large .yt-video-attribute-view-model__hero-section{max-width:128px}#tab-info ytd-reel-shelf-renderer #items.yt-horizontal-list-renderer ytd-reel-item-renderer.yt-horizontal-list-renderer{max-width:142px}ytd-watch-info-text#ytd-watch-info-text.style-scope.ytd-watch-metadata #date-text.style-scope.ytd-watch-info-text,ytd-watch-info-text#ytd-watch-info-text.style-scope.ytd-watch-metadata #view-count.style-scope.ytd-watch-info-text{align-items:center}ytd-watch-info-text:not([detailed]) #info.ytd-watch-info-text a.yt-simple-endpoint.yt-formatted-string{pointer-events:none}body ytd-app>ytd-popup-container>tp-yt-iron-dropdown>#contentWrapper>[slot=dropdown-content]{backdrop-filter:none}#tab-info [tyt-clone-refresh-count]{overflow:visible!important}#tab-info #items.ytd-horizontal-card-list-renderer yt-video-attribute-view-model.ytd-horizontal-card-list-renderer{contain:layout}#tab-info #thumbnail-container.ytd-structured-description-channel-lockup-renderer,#tab-info ytd-media-lockup-renderer[is-compact] #thumbnail-container.ytd-media-lockup-renderer{flex-shrink:0}secondary-wrapper ytd-donation-unavailable-renderer{--ytd-margin-6x:var(--ytd-margin-2x);--ytd-margin-5x:var(--ytd-margin-2x);--ytd-margin-4x:var(--ytd-margin-2x);--ytd-margin-3x:var(--ytd-margin-2x)}[tyt-no-less-btn] #less{display:none}.tyt-metadata-hover-resized #analytics-button,.tyt-metadata-hover-resized #purchase-button,.tyt-metadata-hover-resized #sponsor-button,.tyt-metadata-hover-resized #subscribe-button{display:none!important}.tyt-metadata-hover #upload-info{flex-basis:100vw;flex-shrink:0;max-width:max-content;min-width:max-content}#tab-info ytd-structured-description-playlist-lockup-renderer[collections] #playlist-thumbnail.style-scope.ytd-structured-description-playlist-lockup-renderer{max-width:100%}#tab-info ytd-structured-description-playlist-lockup-renderer[collections] #lockup-container.ytd-structured-description-playlist-lockup-renderer{padding:1px}#tab-info ytd-structured-description-playlist-lockup-renderer[collections] #thumbnail.ytd-structured-description-playlist-lockup-renderer{outline:1px solid hsla(0,0%,50%,.5)}ytd-live-chat-frame#chat[collapsed] ytd-message-renderer~#show-hide-button.ytd-live-chat-frame>ytd-toggle-button-renderer.ytd-live-chat-frame{padding:0}.tyt-info-invisible{display:none}[tyt-playlist-expanded] secondary-wrapper>ytd-playlist-panel-renderer#playlist{flex-grow:1;flex-shrink:1;max-height:unset!important;overflow:auto}[tyt-playlist-expanded] secondary-wrapper>ytd-playlist-panel-renderer#playlist>#container{max-height:unset!important}secondary-wrapper ytd-playlist-panel-renderer{--ytd-margin-6x:var(--ytd-margin-3x)}ytd-watch-flexy[theater] ytd-playlist-panel-renderer[collapsible][collapsed] .header.ytd-playlist-panel-renderer{padding:6px 8px}ytd-watch-flexy[theater] #playlist.ytd-watch-flexy{margin-bottom:var(--ytd-margin-2x)}ytd-watch-flexy[theater] #right-tabs .tab-btn[tyt-tab-content]{border-bottom:0 solid transparent;padding:8px 4px 6px}ytd-watch-flexy{--tyt-bottom-watch-metadata-margin:12px}ytd-watch-flexy[rounded-info-panel],ytd-watch-flexy[rounded-player-large]{--tyt-rounded-a1:${VAL_ROUNDED_A1}px}#bottom-row.style-scope.ytd-watch-metadata .item.ytd-watch-metadata{margin-right:var(--tyt-bottom-watch-metadata-margin,12px);margin-top:var(--tyt-bottom-watch-metadata-margin,12px)}#cinematics{contain:layout style size}body[data-ytlstm-theater-mode] #secondary-inner[class]>secondary-wrapper[class]:not(#chat-container):not(#chat){display:flex!important}body[data-ytlstm-theater-mode] secondary-wrapper{all:unset;height:100vh}body[data-ytlstm-theater-mode] #right-tabs{display:none}body[data-ytlstm-theater-mode] [data-ytlstm-chat-over-video] [tyt-chat=\"+\"]{--tyt-chat-grow:unset}body[data-ytlstm-theater-mode] [data-ytlstm-chat-over-video] #chat-container.style-scope,body[data-ytlstm-theater-mode] [data-ytlstm-chat-over-video] #columns.style-scope.ytd-watch-flexy,body[data-ytlstm-theater-mode] [data-ytlstm-chat-over-video] #secondary-inner.style-scope.ytd-watch-flexy,body[data-ytlstm-theater-mode] [data-ytlstm-chat-over-video] #secondary.style-scope.ytd-watch-flexy,body[data-ytlstm-theater-mode] [data-ytlstm-chat-over-video] [tyt-chat-container].style-scope,body[data-ytlstm-theater-mode] [data-ytlstm-chat-over-video] secondary-wrapper{pointer-events:none}body[data-ytlstm-theater-mode] [data-ytlstm-chat-over-video] #chat[class]{pointer-events:auto}@supports (color:var(--tyt-fix-20251124 )){#below ytd-watch-metadata .ytTextCarouselItemViewModelImageType{height:16px;width:16px}#below ytd-watch-metadata yt-text-carousel-item-view-model{column-gap:6px}#below ytd-watch-metadata ytd-watch-info-text#ytd-watch-info-text{font-size:inherit;line-height:inherit}}";
@@ -81,7 +44,6 @@
         functionState: "yt/functionState_01",
         videoLoop: "py/videoLoop",
         theme: "yt/theme",
-        // CUSTOM[FRAMEGEN-SETTINGS] 기존 기능 설정과 분리해 업데이트 시 자동 ON·3초 기본값을 유지한다.
         framegenAuto: "yt/framegenAuto",
         blockHomeMiniplayer: "yt/blockHomeMiniplayer"
       }
@@ -110,19 +72,11 @@
     }
   };
 
-  /*!
-   * table function
-   * MIT, https://github.com/tabview-youtube/Tabview-Youtube
-   * @param {*} communicationKey
-   * Optimize project structure to make it more reliable
-   */
   const executionScript = (communicationKey) => {
     const DEBUG_5084 = false;
     const DEBUG_5085 = false;
     const DEBUG_handleNavigateFactory = false;
-    // CUSTOM[COMMENTS] 첫 진입·영상 변경의 기본은 댓글. pending 상태와 수동 선택 보호도 함께 유지한다.
     const TAB_AUTO_SWITCH_TO_COMMENTS = true;
-    // CUSTOM[TRUSTED-HTML] 페이지 전체의 default 정책 대신 레이아웃의 HTML 전용 정책을 사용한다.
     let trustedHtmlPolicy = null;
     if (typeof trustedTypes !== "undefined" && trustedTypes.createPolicy) {
       try {
@@ -143,7 +97,6 @@
       trustHTMLErr = e;
     }
     if (trustHTMLErr) {
-      // CUSTOM[TRUSTED-HTML] Trusted HTML을 사용할 수 없으면 레이아웃 초기화만 중단한다. 오류 객체를 호출하지 않는다.
       console.warn("[YouTube Improvements] Comment layout disabled because Trusted HTML is unavailable.", trustHTMLErr);
       return;
     }
@@ -698,7 +651,7 @@
         const n = (async () => {
         })().constructor;
         let s = null;
-        const o = /* @__PURE__ */ new Map(), { floor: r, random: i } = Math;
+        const o =   new Map(), { floor: r, random: i } = Math;
         let l;
         do {
           l = `$nextBrowserTick$${(i() + 8).toString().slice(2)}$`;
@@ -759,7 +712,7 @@
         }
       }
       const mLoaded = new Attributer("icp");
-      const wrSelfMap = /* @__PURE__ */ new WeakMap();
+      const wrSelfMap =   new WeakMap();
       const elements = new Proxy({
         related: null,
         comments: null,
@@ -890,7 +843,6 @@
       let isRightTabsInserted = false;
       const rightTabsProvidedPromise = new PromiseExternal();
       const infoExpanderElementProvidedPromise = new PromiseExternal();
-      // CUSTOM[PERFORMANCE] 다른 확장 감지는 실제 사용하는 세 속성만 구독한다.
       const pluginAttributes = {
         attributeFilter: ["data-ytlstm-new-layout", "data-ytlstm-overlay-text-shadow", "data-ytlstm-theater-mode"]
       };
@@ -1004,7 +956,6 @@
           if (commentsArea.closest("#tab-comments")) {
             const shouldTabVisible = !commentsArea.closest("[hidden]");
             document.querySelector('[tyt-tab-content="#tab-comments"]').classList.toggle("tab-btn-hidden", !shouldTabVisible);
-            // CUSTOM[COMMENTS] 댓글이 늦게 나타나도 기본 선택이 대기 중일 때만 전환한다.
             switchToDefaultCommentsTab();
           }
         }
@@ -1073,7 +1024,6 @@
         if (switchingTo) {
           lastTab = lastPanel = switchingTo;
         }
-        // CUSTOM[COMMENTS] 댓글 선택에 성공하면 대기를 끝내 반복 자동 전환을 막는다.
         if (switchingTo === "#tab-comments")
           defaultCommentsPending = false;
         if (ytdFlexyElm.getAttribute000("tyt-chat") === "")
@@ -1144,7 +1094,14 @@
           });
         }
       };
-      const mirrorNodeWS = /* @__PURE__ */ new WeakMap();
+      const mirrorObservers = new Map();
+      const releaseMirror = (elm, subscriptions) => {
+        for (const observer of subscriptions) observer.disconnect();
+        mirrorObservers.delete(elm);
+        mirrorNodeWS.delete(elm);
+        elm.jy8432 = 0;
+      };
+      const mirrorNodeWS =   new WeakMap();
       const dummyNode = document.createElement("noscript");
       const __j4836__ = Symbol();
       const __j5744__ = Symbol();
@@ -1152,15 +1109,15 @@
       const monitorDataChangedByDOMMutation = async function(mutations) {
         const nodeWR = this;
         const node = kRef(nodeWR);
-        if (!node)
-          return;
+        if (!node?.isConnected || !mirrorObservers.has(node) || mutations.every(record =>
+            record.target === node && (record.attributeName === "tyt-data-change-counter" || record.attributeName === "tyt-clone-refresh-count"))) return;
         const cnt = insp(node);
         const __lastChanged__ = cnt[__j5733__];
         const val = cnt.data ? cnt.data[__j4836__] || 1 : 0;
         if (__lastChanged__ !== val) {
           cnt[__j5733__] = val > 0 ? cnt.data[__j4836__] = Date.now() : 0;
           await Promise.resolve();
-          attributeInc(node, "tyt-data-change-counter");
+          if (mirrorObservers.has(node)) attributeInc(node, "tyt-data-change-counter");
         }
       };
       const moChangeReflection = function(mutations) {
@@ -1215,17 +1172,28 @@
           if (!match)
             return;
         }
-        const requireElements = [...document.querySelectorAll('ytd-watch-metadata.ytd-watch-flexy div[slot="extra-content"] > *, ytd-watch-metadata.ytd-watch-flexy #extra-content > *')].filter((elm) => {
+        const foundByParent = new WeakMap();
+        const findData = (root, tag) => {
+          let tags = foundByParent.get(root);
+          if (!tags) foundByParent.set(root, tags = new Map());
+          if (!tags.has(tag)) tags.set(tag, Array.from(root.querySelectorAll(tag)).find(node => insp(node).data));
+          return tags.get(tag);
+        };
+        const requireElements = [...ytdFlexyElm.querySelectorAll('ytd-watch-metadata.ytd-watch-flexy div[slot="extra-content"] > *, ytd-watch-metadata.ytd-watch-flexy #extra-content > *')].filter((elm) => {
           return typeof elm.is == "string";
         }).map((elm) => {
           const is = elm.is;
           while (elm instanceof HTMLElement_) {
-            const q = [...elm.querySelectorAll(is)].filter((e) => insp(e).data);
-            if (q.length >= 1)
-              return q[0];
+            const first = findData(elm, is);
+            if (first) return first;
             elm = elm.parentNode;
           }
         }).filter((elm) => !!elm && typeof elm.is === "string");
+        const activeSources = new Set(requireElements);
+        for (const [elm, subscriptions] of mirrorObservers) {
+          if (activeSources.has(elm)) continue;
+          releaseMirror(elm, subscriptions);
+        }
         const source = requireElements.map((entry) => {
           const inst = insp(entry);
           return {
@@ -1244,7 +1212,7 @@
         }
         const noscript = noscript_;
         let requiredUpdate = false;
-        const mirrorElmSet = /* @__PURE__ */ new Set();
+        const mirrorElmSet =   new Set();
         const targetParent = infoContainer;
         for (const { data, tag, elm: s } of source) {
           let mirrorNode = mirrorNodeWS.get(s);
@@ -1257,7 +1225,10 @@
             mirrorNode = element;
             mirrorNode[__j5744__] = mWeakRef(s);
             const nodeWR = mWeakRef(mirrorNode);
-            new MutationObserver(moChangeReflection.bind(nodeWR)).observe(s, { attributes: true, attributeFilter: ["tyt-clone-refresh-count", "tyt-data-change-counter"] });
+            const reflection = new MutationObserver(moChangeReflection.bind(nodeWR));
+            const subscriptions = [reflection];
+            mirrorObservers.set(s, subscriptions);
+            reflection.observe(s, { attributes: true, attributeFilter: ["tyt-clone-refresh-count", "tyt-data-change-counter"] });
             s.jy8432 = 1;
             if (!(cProto instanceof Node) && !cProto._dataChanged496 && typeof cProto._createPropertyObserver === "function") {
               cProto._dataChanged496 = function() {
@@ -1289,7 +1260,9 @@
               }
             }
             if (!cProto._dataChanged496) {
-              new MutationObserver(monitorDataChangedByDOMMutation.bind(mirrorNode[__j5744__])).observe(s, { attributes: true, childList: true, subtree: true });
+              const fallback = new MutationObserver(monitorDataChangedByDOMMutation.bind(mirrorNode[__j5744__]));
+              subscriptions.push(fallback);
+              fallback.observe(s, { attributes: true, childList: true, subtree: true });
             }
             mirrorNodeWS.set(s, nodeWR);
             requiredUpdate = true;
@@ -1342,10 +1315,12 @@
       const layoutFix = (lockId) => {
         if (lockGet["layoutFixLock"] !== lockId)
           return;
-        const secondaryWrapper = document.querySelector("#secondary-inner.style-scope.ytd-watch-flexy > secondary-wrapper");
+        let secondaryWrapper = elements.secondaryWrapper;
+        if (!secondaryWrapper?.isConnected || !secondaryWrapper.matches("#secondary-inner.style-scope.ytd-watch-flexy > secondary-wrapper"))
+          secondaryWrapper = elements.secondaryWrapper = document.querySelector("#secondary-inner.style-scope.ytd-watch-flexy > secondary-wrapper");
         if (secondaryWrapper) {
           const secondaryInner = secondaryWrapper.parentNode;
-          const chatContainer = document.querySelector("#columns.style-scope.ytd-watch-flexy [tyt-chat-container]");
+          const chatContainer = elements.chat?.closest("#columns.style-scope.ytd-watch-flexy [tyt-chat-container]");
           if (secondaryInner.firstChild !== secondaryInner.lastChild || chatContainer && !chatContainer.closest("secondary-wrapper")) {
             let w = [];
             let w2 = [];
@@ -1384,7 +1359,6 @@
       };
       let lastPanel = "";
       let lastTab = "";
-      // CUSTOM[COMMENTS] 한 번만 기본 선택하며 수동 선택·영화관 모드·열린 채팅/재생목록을 보호한다.
       let defaultCommentsPending = TAB_AUTO_SWITCH_TO_COMMENTS;
       const switchToDefaultCommentsTab = () => {
         if (!defaultCommentsPending || !elements.flexy || elements.flexy.hasAttribute("theater"))
@@ -1395,9 +1369,13 @@
         if (commentsTab)
           switchToTab(commentsTab);
       };
-      const aoEgmPanels = new MutationObserver(() => {
+      const panelObservers = new Map();
+      const changedPanels = new Set();
+      const visiblePanels = new Set();
+      const panelChanged = host => {
+        changedPanels.add(host);
         Promise.resolve(lockSet["updateEgmPanelsLock"]).then(updateEgmPanels).catch(console.warn);
-      });
+      };
       const removeKeepCommentsScroller = async (lockId) => {
         if (lockGet["removeKeepCommentsScrollerLock"] !== lockId)
           return;
@@ -1418,29 +1396,26 @@
         const ytdFlexyElm = elements.flexy;
         if (!ytdFlexyElm)
           return;
-        let newVisiblePanels = [];
-        let newHiddenPanels = [];
-        let allVisiblePanels = [];
-        for (const panelElm of document.querySelectorAll("[tyt-egm-panel][target-id][visibility]")) {
-          const visibility = panelElm.getAttribute000("visibility");
-          if (visibility === "ENGAGEMENT_PANEL_VISIBILITY_HIDDEN" || panelElm.closest("[hidden]")) {
-            if (panelElm.hasAttribute000("tyt-visible-at")) {
-              panelElm.removeAttribute000("tyt-visible-at");
-              newHiddenPanels.push(panelElm);
-            }
-          } else if (visibility === "ENGAGEMENT_PANEL_VISIBILITY_EXPANDED" && !panelElm.closest("[hidden]")) {
-            let visibleAt = panelElm.getAttribute000("tyt-visible-at");
-            if (!visibleAt) {
+        let targetVisible = null;
+        for (const panelElm of changedPanels) {
+          const visible = ytdFlexyElm.contains(panelElm) && panelElm.getAttribute("visibility") === "ENGAGEMENT_PANEL_VISIBILITY_EXPANDED" &&
+            !panelElm.closest("[hidden]");
+          if (!visible) {
+            visiblePanels.delete(panelElm);
+            panelElm.removeAttribute000("tyt-visible-at");
+          } else {
+            visiblePanels.add(panelElm);
+            if (!panelElm.hasAttribute("tyt-visible-at")) {
               panelElm.setAttribute111("tyt-visible-at", Date.now());
-              newVisiblePanels.push(panelElm);
+              if (!targetVisible || (targetVisible.compareDocumentPosition(panelElm) & Node.DOCUMENT_POSITION_FOLLOWING))
+                targetVisible = panelElm;
             }
-            allVisiblePanels.push(panelElm);
           }
         }
-        if (newVisiblePanels.length >= 1 && allVisiblePanels.length >= 2) {
-          const targetVisible = newVisiblePanels[newVisiblePanels.length - 1];
+        changedPanels.clear();
+        if (targetVisible && visiblePanels.size > 1) {
           const actions = [];
-          for (const panelElm of allVisiblePanels) {
+          for (const panelElm of visiblePanels) {
             if (panelElm === targetVisible)
               continue;
             const pid = getPanelIdentifier(panelElm);
@@ -1453,17 +1428,11 @@
             ytBtnEgmPanelCore(actions);
           }
         }
-        if (allVisiblePanels.length >= 1) {
+        if (visiblePanels.size) {
           ytdFlexyElm.setAttribute111("tyt-egm-panel_", "");
         } else {
           ytdFlexyElm.removeAttribute000("tyt-egm-panel_");
         }
-        newVisiblePanels.length = 0;
-        newVisiblePanels = null;
-        newHiddenPanels.length = 0;
-        newHiddenPanels = null;
-        allVisiblePanels.length = 0;
-        allVisiblePanels = null;
       };
       const checkElementExist = (css, exclude) => {
         for (const p of document.querySelectorAll(css)) {
@@ -1967,14 +1936,6 @@
           fixInlineExpanderDisplay(inlineExpanderCnt);
         }
       };
-      const fixInlineExpanderContent = () => {
-        const mainInfo = getMainInfo();
-        if (!mainInfo)
-          return;
-        const inlineExpanderElm = mainInfo.querySelector("ytd-text-inline-expander");
-        const inlineExpanderCnt = insp(inlineExpanderElm);
-        fixInlineExpanderMethods(inlineExpanderCnt);
-      };
       const plugin = {
         "minibrowser": {
           activated: false,
@@ -2044,6 +2005,8 @@
           },
           async onMainInfoSet(mainInfo) {
             await this.promiseReady.then();
+            if (!mainInfo.isConnected || elements.infoExpander !== mainInfo) return;
+            this.mo.disconnect();
             if (mainInfo.nodeName.toLowerCase() === "ytd-expander") {
               this.mo.observe(mainInfo, { attributes: true, attributeFilter: ["collapsed", "attr-8ifv7"] });
             } else {
@@ -2076,26 +2039,20 @@
             metaDataElm.classList.remove("tyt-metadata-hover-resized");
             metaDataElm.classList.remove("tyt-metadata-hover");
           },
-          moFn(lockId) {
-            if (lockGet["fullChannelNameOnHoverAttrAsyncLock"] !== lockId)
-              return;
-            const uploadInfo = document.querySelector("#primary.ytd-watch-flexy ytd-watch-metadata #upload-info");
-            if (!uploadInfo)
-              return;
-            const evtOpt = { passive: true, capture: false };
-            uploadInfo.removeEventListener("pointerenter", this.mouseEnterFn, evtOpt);
-            uploadInfo.removeEventListener("pointerleave", this.mouseLeaveFn, evtOpt);
-            uploadInfo.addEventListener("pointerenter", this.mouseEnterFn, evtOpt);
-            uploadInfo.addEventListener("pointerleave", this.mouseLeaveFn, evtOpt);
-          },
           async onNavigateFinish() {
             await this.promiseReady.then();
-            const uploadInfo = document.querySelector("#primary.ytd-watch-flexy ytd-watch-metadata #upload-info");
-            if (!uploadInfo)
-              return;
-            this.mo.observe(uploadInfo, { attributes: true, attributeFilter: ["hidden", "attr-3wb0k"] });
-            uploadInfo.incAttribute111("attr-3wb0k");
-            this.ro.observe(uploadInfo);
+            const first = elements.flexy?.isConnected && !elements.flexy.closest("[hidden]") ? document.getElementById("upload-info") : null;
+            const next = first && (first.closest("#primary.ytd-watch-flexy ytd-watch-metadata") ? first :
+              document.querySelector("#primary.ytd-watch-flexy ytd-watch-metadata #upload-info"));
+            if (this.host === next) return;
+            this.ro.disconnect();
+            this.host?.removeEventListener("pointerenter", this.mouseEnterFn);
+            this.host?.removeEventListener("pointerleave", this.mouseLeaveFn);
+            this.host = next;
+            if (!next) return;
+            next.addEventListener("pointerenter", this.mouseEnterFn, {passive: true});
+            next.addEventListener("pointerleave", this.mouseLeaveFn, {passive: true});
+            this.ro.observe(next);
           },
           activate() {
             if (this.activated)
@@ -2106,10 +2063,6 @@
             this.activated = true;
             this.mouseEnterFn = this.mouseEnterFn.bind(this);
             this.mouseLeaveFn = this.mouseLeaveFn.bind(this);
-            this.moFn = this.moFn.bind(this);
-            this.mo = new MutationObserver(() => {
-              Promise.resolve(lockSet["fullChannelNameOnHoverAttrAsyncLock"]).then(this.moFn).catch(console.warn);
-            });
             this.ro = new ResizeObserver((mutations) => {
               if (Date.now() > this.checkResize)
                 return;
@@ -2192,7 +2145,63 @@
         return false;
       };
       let headerMutationObserver = null;
-      let headerMutationTmpNode = null;
+      let headerParent, headerHost, inlineObserver, inlineHost;
+      let headerQueued = false;
+      const queueHeaderUpdate = () => {
+        if (headerQueued) return;
+        headerQueued = true;
+        queueMicrotask(() => {
+          headerQueued = false;
+          if (headerParent?.isConnected) eventMap["ytd-comments-header-renderer::deferredCounterUpdate"]();
+        });
+      };
+      let layoutDeferred = false;
+      const flexyFilters = ["theater", "full-bleed-player", "full-bleed-no-max-width-columns", "is-two-columns_", "tyt-tab", "tyt-chat", "tyt-egm-panel_", "tyt-playlist-expanded", "tyt-external-ytlstm", "video-id"];
+      let flexyHost, flexyObserver, dirtyLayout = 0;
+      const reconcileLayout = flags => {
+        const pending = dirtyLayout;
+        dirtyLayout |= flags;
+        if (pending) return;
+        queueMicrotask(() => {
+          const work = dirtyLayout;
+          dirtyLayout = 0;
+          if (!flexyHost?.isConnected) return;
+          if (work & 1) {
+            eventMap.checkCommentsShouldBeHidden(lockSet.checkCommentsShouldBeHiddenLock);
+            const videoId = getCurrentVideoId();
+            if (tmpLastVideoId !== videoId) {
+              tmpLastVideoId = videoId;
+              Promise.resolve(eventMap.updateOnVideoIdChanged(lockSet.updateOnVideoIdChangedLock)).catch(console.warn);
+            }
+          }
+          if (work & 2) eventMap.refreshSecondaryInner(lockSet.refreshSecondaryInnerLock);
+          if (work & 4) eventMap.tabsStatusCorrection(lockSet.tabsStatusCorrectionLock);
+        });
+      };
+      const reconcileRecords = records => {
+        let flags = 0;
+        for (const {attributeName} of records)
+          flags |= attributeName === "video-id" ? 7 : flexyFilters.indexOf(attributeName) < 4 ? 6 : 4;
+        if (flags) reconcileLayout(flags);
+      };
+      const bindFlexy = host => {
+        if (host === flexyHost) return;
+        flexyObserver?.disconnect();
+        for (const [elm, subscriptions] of mirrorObservers) if (!host?.contains(elm)) releaseMirror(elm, subscriptions);
+        for (const panel of panelObservers.keys()) panelChanged(panel);
+        flexyHost = host;
+        if (!host) return;
+        flexyObserver ||= new MutationObserver(reconcileRecords);
+        flexyObserver.observe(host, { attributeFilter: flexyFilters });
+        reconcileLayout(7);
+      };
+      document.addEventListener("fullscreenchange", () => { if (flexyHost) reconcileLayout(6); });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && layoutDeferred) {
+          layoutDeferred = false;
+          eventMap.fixForTabDisplay(0);
+        }
+      });
       const eventMap = {
         "ceHack": () => {
           mLoaded.flag |= 2;
@@ -2209,6 +2218,7 @@
           retrieveCE("ytd-expandable-video-description-body-renderer").then(eventMap["ytd-expandable-video-description-body-renderer::defined"]).catch(console.warn);
         },
         "fixForTabDisplay": (isResize) => {
+          if (document.hidden) { layoutDeferred = true; return; }
           bFixForResizedTabLater = false;
           for (const element of document.querySelectorAll("[io-intersected]")) {
             const cnt = insp(element);
@@ -2471,7 +2481,6 @@
             return;
           if (!hostElement || hostElement.id !== "comments")
             return;
-          // CUSTOM[COMMENTS] 교체 전 노드의 지연된 분리 이벤트가 새 댓글 감시를 끊지 않게 한다.
           if (elements.comments !== hostElement)
             aoComment.disconnect();
           elements.comments = hostElement;
@@ -2492,7 +2501,6 @@
           } else {
             Promise.resolve(lockSet["removeKeepCommentsScrollerLock"]).then(removeKeepCommentsScroller).catch(console.warn);
           }
-          // CUSTOM[COMMENTS] 댓글 연결 시 실제 숨김 상태를 반영한 뒤 기본 선택해 빈 패널을 방지한다.
           const shouldTabVisible = !hostElement.closest("[hidden]");
           document.querySelector('[tyt-tab-content="#tab-comments"]').classList.toggle("tab-btn-hidden", !shouldTabVisible);
           switchToDefaultCommentsTab();
@@ -2568,6 +2576,10 @@
             return;
           if (hostElement.isConnected !== false)
             return;
+          if (hostElement === headerHost) {
+            headerMutationObserver?.disconnect();
+            headerHost = headerParent = null;
+          }
           if (hostElement.hasAttribute000("field-of-cm-count")) {
             hostElement.removeAttribute000("field-of-cm-count");
             const cmCount = document.querySelector("#tyt-cm-count");
@@ -2596,14 +2608,15 @@
           }
           if (hostElement.hasAttribute000("tyt-comments-header-field") && hostElement.isConnected === true) {
             if (!headerMutationObserver) {
-              headerMutationObserver = new MutationObserver(eventMap["ytd-comments-header-renderer::deferredCounterUpdate"]);
+              headerMutationObserver = new MutationObserver(queueHeaderUpdate);
             }
-            headerMutationObserver.observe(hostElement.parentNode, { subtree: false, childList: true });
-            if (!headerMutationTmpNode)
-              headerMutationTmpNode = document.createElementNS("http://www.w3.org/2000/svg", "defs");
-            const tmpNode = headerMutationTmpNode;
-            hostElement.insertAdjacentElement("afterend", tmpNode);
-            tmpNode.remove();
+            headerHost = hostElement;
+            if (headerParent !== hostElement.parentNode) {
+              headerMutationObserver.disconnect();
+              headerParent = hostElement.parentNode;
+              headerMutationObserver.observe(headerParent, { childList: true });
+            }
+            queueHeaderUpdate();
           }
         },
         "ytd-comments-header-renderer::deferredCounterUpdate": () => {
@@ -2641,7 +2654,7 @@
             const cmCount = document.querySelector("#tyt-cm-count");
             if (ez) {
               hostElement.setAttribute111("field-of-cm-count", "");
-              cmCount && (cmCount.textContent = ez.trim());
+              if (cmCount && cmCount.textContent !== ez.trim()) cmCount.textContent = ez.trim();
             } else {
               hostElement.removeAttribute000("field-of-cm-count");
               cmCount && (cmCount.textContent = "");
@@ -2721,18 +2734,22 @@
             elements.infoExpander.classList.add("tyt-main-info");
             const infoExpander = elements.infoExpander;
             const inlineExpanderElm = infoExpander.querySelector("ytd-text-inline-expander");
-            if (inlineExpanderElm) {
-              const mo = new MutationObserver(() => {
-                const p = document.querySelector("#tab-info ytd-text-inline-expander");
-                sessionStorage.__$tmp_UseAutoExpandInfoDesc$__ = p && p.hasAttribute("is-expanded") ? "1" : "";
-                if (p)
-                  fixInlineExpanderContent();
-              });
-              mo.observe(inlineExpanderElm, { attributeFilter: ["is-expanded", "attr-6v8qu", "hidden"], subtree: true });
-              inlineExpanderElm.incAttribute111("attr-6v8qu");
-              const cnt = insp(inlineExpanderElm);
-              if (cnt)
-                fixInlineExpanderDisplay(cnt);
+            if (inlineHost !== inlineExpanderElm) {
+              inlineObserver?.disconnect();
+              inlineHost = inlineExpanderElm;
+              if (inlineHost) {
+                const update = () => {
+                  if (inlineHost !== inlineExpanderElm || elements.infoExpander !== hostElement) return;
+                  sessionStorage.__$tmp_UseAutoExpandInfoDesc$__ = inlineHost.hasAttribute("is-expanded") ? "1" : "";
+                  fixInlineExpanderMethods(insp(inlineHost));
+                };
+                inlineObserver = new MutationObserver(update);
+                inlineObserver.observe(inlineHost, { attributeFilter: ["is-expanded", "hidden"], subtree: true });
+                update();
+                const cnt = insp(inlineExpanderElm);
+                if (cnt)
+                  fixInlineExpanderDisplay(cnt);
+              }
             }
             if (infoExpander && !infoExpander.closest("#right-tabs")) {
               document.querySelector("#tab-info").assignChildren111(null, infoExpander, null);
@@ -2778,7 +2795,12 @@
             return;
           if (hostElement.hasAttribute000("tyt-main-info")) {
             DEBUG_5084 && void 0;
-            elements.infoExpander = null;
+            if (elements.infoExpander === hostElement) {
+              elements.infoExpander = null;
+              inlineObserver?.disconnect();
+              inlineHost = null;
+              plugin.autoExpandInfoDesc.mo?.disconnect();
+            }
             hostElement.removeAttribute000("tyt-main-info");
           }
         },
@@ -2806,7 +2828,12 @@
             hostElement.removeAttribute000("tyt-content-comment-entry");
           } else if (hostElement.hasAttribute000("tyt-main-info")) {
             DEBUG_5084 && void 0;
-            elements.infoExpander = null;
+            if (elements.infoExpander === hostElement) {
+              elements.infoExpander = null;
+              inlineObserver?.disconnect();
+              inlineHost = null;
+              plugin.autoExpandInfoDesc.mo?.disconnect();
+            }
             hostElement.removeAttribute000("tyt-main-info");
           }
         },
@@ -2962,10 +2989,13 @@
           makeInitAttached("ytd-engagement-panel-section-list-renderer");
         },
         "ytd-engagement-panel-section-list-renderer::bindTarget": (hostElement) => {
-          if (hostElement.matches("#panels.ytd-watch-flexy > ytd-engagement-panel-section-list-renderer[target-id][visibility]")) {
+          if (hostElement.isConnected && hostElement.matches("#panels.ytd-watch-flexy > ytd-engagement-panel-section-list-renderer[target-id][visibility]")) {
             hostElement.setAttribute111("tyt-egm-panel", "");
-            Promise.resolve(lockSet["updateEgmPanelsLock"]).then(updateEgmPanels).catch(console.warn);
-            aoEgmPanels.observe(hostElement, { attributes: true, attributeFilter: ["visibility", "hidden"] });
+            panelChanged(hostElement);
+            if (panelObservers.has(hostElement)) return;
+            const observer = new MutationObserver(() => panelChanged(hostElement));
+            panelObservers.set(hostElement, observer);
+            observer.observe(hostElement, { attributes: true, attributeFilter: ["visibility", "hidden"] });
           }
         },
         "ytd-engagement-panel-section-list-renderer::attached": (hostElement) => {
@@ -2993,7 +3023,15 @@
             Promise.resolve(hostElement).then(eventMap["ytd-engagement-panel-section-list-renderer::bindTarget"]).catch(console.warn);
           } else {
             hostElement.setAttribute000("tyt-egm-panel-jclmd", "");
-            moEgmPanelReady.observe(hostElement, { attributes: true, attributeFilter: ["visibility", "target-id"] });
+            if (!pendingPanels.has(hostElement)) {
+              const observer = new MutationObserver(() => {
+                if (!hostElement.hasAttribute("target-id") || !hostElement.hasAttribute("visibility")) return;
+                releasePendingPanel(hostElement);
+                eventMap["ytd-engagement-panel-section-list-renderer::bindTarget"](hostElement);
+              });
+              pendingPanels.set(hostElement, observer);
+              observer.observe(hostElement, { attributeFilter: ["visibility", "target-id"] });
+            }
           }
         },
         "ytd-engagement-panel-section-list-renderer::detached": (hostElement) => {
@@ -3003,11 +3041,14 @@
           if (hostElement.isConnected !== false)
             return;
           if (hostElement.hasAttribute000("tyt-egm-panel")) {
+            panelObservers.get(hostElement)?.disconnect();
+            panelObservers.delete(hostElement);
+            changedPanels.delete(hostElement);
+            visiblePanels.delete(hostElement);
             hostElement.removeAttribute000("tyt-egm-panel");
             Promise.resolve(lockSet["updateEgmPanelsLock"]).then(updateEgmPanels).catch(console.warn);
           } else if (hostElement.hasAttribute000("tyt-egm-panel-jclmd")) {
-            hostElement.removeAttribute000("tyt-egm-panel-jclmd");
-            moEgmPanelReadyClearFn();
+            releasePendingPanel(hostElement);
           }
         },
         "ytd-watch-metadata::defined": (cProto) => {
@@ -3078,6 +3119,7 @@
             return;
           if (hostElement.isConnected !== true)
             return;
+          if (elements.playlist !== hostElement) aoPlayList.disconnect();
           elements.playlist = hostElement;
           aoPlayList.observe(hostElement, { attributes: true, attributeFilter: ["hidden", "collapsed", "attr-1y6nu"] });
           hostElement.incAttribute111("attr-1y6nu");
@@ -3088,6 +3130,10 @@
             return;
           if (hostElement.isConnected !== false)
             return;
+          if (elements.playlist === hostElement) {
+            aoPlayList.disconnect();
+            elements.playlist = null;
+          }
         },
         "relatedElementProvided": (target) => {
           if (target.closest("[hidden]"))
@@ -3128,15 +3174,22 @@
           }
         },
         "yt-navigate-finish": (evt) => {
-          const ytdAppElm = document.querySelector("ytd-page-manager#page-manager.style-scope.ytd-app");
+          if (flexyObserver) reconcileRecords(flexyObserver.takeRecords());
+          const manager = document.getElementById("page-manager");
+          const ytdAppElm = manager?.matches("ytd-page-manager.style-scope.ytd-app") ? manager : null;
           const ytdAppCnt = insp(ytdAppElm);
           pageType = ytdAppCnt ? (ytdAppCnt.data || 0).page : null;
-          if (!document.querySelector("ytd-watch-flexy #player"))
-            return;
-          const flexyArr = [...document.querySelectorAll("ytd-watch-flexy")].filter((e) => !e.closest("[hidden]") && e.querySelector("#player"));
+          const firstPlayer = document.getElementById("player");
+          const flexyArr = firstPlayer ? Array.from(document.getElementsByTagName("ytd-watch-flexy")).filter(owner =>
+            !owner.closest("[hidden]") && (owner.contains(firstPlayer) || owner.querySelector("#player"))) : [];
+          if (!flexyArr.length) {
+            bindFlexy(null);
+            if (plugin.fullChannelNameOnHover.host) plugin.fullChannelNameOnHover.onNavigateFinish();
+          }
           if (flexyArr.length === 1) {
             elements.flexy = flexyArr[0];
             if (isRightTabsInserted) {
+              bindFlexy(elements.flexy);
               Promise.resolve(lockSet["refreshSecondaryInnerLock"]).then(eventMap["refreshSecondaryInner"]).catch(console.warn);
               Promise.resolve(lockSet["removeKeepCommentsScrollerLock"]).then(removeKeepCommentsScroller).catch(console.warn);
             } else {
@@ -3216,20 +3269,8 @@
             roRightTabs.disconnect();
             roRightTabs.observe(rightTabs);
             const ytdFlexyElm = elements.flexy;
-            const aoFlexy = new MutationObserver(eventMap["aoFlexyFn"]);
-            aoFlexy.observe(ytdFlexyElm, { attributes: true });
+            bindFlexy(ytdFlexyElm);
             Promise.resolve(lockSet["fixInitialTabStateLock"]).then(eventMap["fixInitialTabStateFn"]).catch(console.warn);
-            ytdFlexyElm.incAttribute111("attr-7qlsy");
-          }
-        },
-        "aoFlexyFn": () => {
-          Promise.resolve(lockSet["checkCommentsShouldBeHiddenLock"]).then(eventMap["checkCommentsShouldBeHidden"]).catch(console.warn);
-          Promise.resolve(lockSet["refreshSecondaryInnerLock"]).then(eventMap["refreshSecondaryInner"]).catch(console.warn);
-          Promise.resolve(lockSet["tabsStatusCorrectionLock"]).then(eventMap["tabsStatusCorrection"]).catch(console.warn);
-          const videoId = getCurrentVideoId();
-          if (videoId !== tmpLastVideoId) {
-            tmpLastVideoId = videoId;
-            Promise.resolve(lockSet["updateOnVideoIdChangedLock"]).then(eventMap["updateOnVideoIdChanged"]).catch(console.warn);
           }
         },
         "twoColumnChanged10": (lockId) => {
@@ -3461,7 +3502,6 @@
           const videoId = tmpLastVideoId;
           if (!videoId)
             return;
-          // CUSTOM[COMMENTS] 새 영상에서는 기본 댓글 선택을 다시 활성화한다.
           defaultCommentsPending = TAB_AUTO_SWITCH_TO_COMMENTS;
           switchToDefaultCommentsTab();
           const bodyRenderer = elements.infoExpanderRendererBack;
@@ -3493,7 +3533,6 @@
             const hasTheater = qTab.hasAttribute("theater");
             if (!hasTheater) {
               DEBUG_5085 && void 0;
-              // CUSTOM[COMMENTS] 표시 감지 지연에 의존하지 않고 사용 가능한 댓글 → 추천 영상 → 다른 탭 순으로 선택한다.
               const btn0 = document.querySelector('a[tyt-tab-content="#tab-comments"]:not(.tab-btn-hidden)') || document.querySelector('a[tyt-tab-content="#tab-videos"]:not(.tab-btn-hidden)') || document.querySelector(".tab-btn:not(.tab-btn-hidden)");
               if (btn0) {
                 switchToTab(btn0);
@@ -3516,7 +3555,6 @@
             evt.stopPropagation();
             evt.stopImmediatePropagation();
             const activeLink = target;
-            // CUSTOM[COMMENTS] 사용자가 고른 탭을 나중에 로드된 댓글이 덮어쓰지 않도록 기본 선택을 취소한다.
             defaultCommentsPending = false;
             switchToTab(activeLink);
           }
@@ -3573,7 +3611,6 @@
         } catch (e) {
         }
       };
-      // CUSTOM[PERFORMANCE] 피드 변경마다 확인하지 않고 스크립트 로드·플레이어 준비 시점에만 확인한다.
       const playerReadyEvents = new AbortController();
       const markPlayerReady = () => {
         if (!window._yt_player) return;
@@ -3588,23 +3625,11 @@
         if (event.target instanceof HTMLScriptElement) markPlayerReady();
       }, untilPlayerReady);
       markPlayerReady();
-      const moEgmPanelReady = new MutationObserver((mutations) => {
-        for (const mutation of mutations) {
-          const target = mutation.target;
-          if (!target.hasAttribute000("tyt-egm-panel-jclmd"))
-            continue;
-          if (target.hasAttribute000("target-id") && target.hasAttribute000("visibility")) {
-            target.removeAttribute000("tyt-egm-panel-jclmd");
-            moEgmPanelReadyClearFn();
-            Promise.resolve(target).then(eventMap["ytd-engagement-panel-section-list-renderer::bindTarget"]).catch(console.warn);
-          }
-        }
-      });
-      const moEgmPanelReadyClearFn = () => {
-        if (document.querySelector("[tyt-egm-panel-jclmd]") === null) {
-          moEgmPanelReady.takeRecords();
-          moEgmPanelReady.disconnect();
-        }
+      const pendingPanels = new WeakMap();
+      const releasePendingPanel = host => {
+        pendingPanels.get(host)?.disconnect();
+        pendingPanels.delete(host);
+        host.removeAttribute000("tyt-egm-panel-jclmd");
       };
       document.addEventListener("yt-navigate-finish", eventMap["yt-navigate-finish"], false);
       document.addEventListener("animationstart", (evt) => {
@@ -3632,7 +3657,6 @@
   };
 
   const commonUtil = {
-    // CUSTOM[PAGE-LOAD] 준비된 문서도 즉시 처리하고 DOMContentLoaded/load 이중 실행을 피한다.
     onPageLoad: function(callback) {
       if (document.readyState !== "loading") {
         callback();
@@ -3650,8 +3674,10 @@
         menu.style.display = "block";
         const container = player.getBoundingClientRect();
         const anchor = button.getBoundingClientRect();
-        menu.style.left = `${anchor.left - container.left + (anchor.width - menu.offsetWidth) / 2}px`;
-        menu.style.top = `${anchor.top - container.top - menu.clientHeight}px`;
+        const width = menu.offsetWidth;
+        const height = menu.clientHeight;
+        menu.style.left = `${anchor.left - container.left + (anchor.width - width) / 2}px`;
+        menu.style.top = `${anchor.top - container.top - height}px`;
       });
       button.addEventListener("mouseleave", () => {
         hideTimer = setTimeout(() => { menu.style.display = "none"; }, 100);
@@ -3662,11 +3688,11 @@
   };
 
   const SpeedControl = {
+    savedSpeed: 1,
     currentSpeed: 1,
     start: function() {
       const speed = Number(StorageUtil.getValue(StorageUtil.keys.youtube.videoPlaySpeed, 1));
-      this.currentSpeed = speed >= 0.0625 && speed <= 16 ? speed : 1;
-      this.insertStyle();
+      this.currentSpeed = this.savedSpeed = speed >= 0.0625 && speed <= 16 ? speed : 1;
     },
     insertStyle: function() {
       const speedBtnStyle = `
@@ -3733,8 +3759,16 @@
       commonUtil.addStyle(speedBtnStyle + speedShowStyle + speedOptionsStyle);
     },
     mount: function(player, controls) {
-      if (controls.querySelector(".SpeedControl_Extension_Btn_X"))
-        return;
+      const existing = controls.querySelector(".SpeedControl_Extension_Btn_X");
+      if (existing) {
+        const options = player.querySelector("#SpeedControl_Extension_Speed-Options");
+        if (options) {
+          this.button = existing;
+          this.options = options;
+          return;
+        }
+        existing.remove();
+      }
       player.querySelector("#SpeedControl_Extension_Speed-Options")?.remove();
       const speedControlBtn = document.createElement("div");
       speedControlBtn.className = "ytp-button SpeedControl_Extension_Btn_X";
@@ -3743,7 +3777,6 @@
       speedControlBtn.appendChild(speedText);
       controls.prepend(speedControlBtn);
       this.genrateOptions(speedControlBtn, player);
-      this.setVideoRate(this.currentSpeed, player.querySelector("video"));
     },
     genrateOptions: function(button, player) {
       const speedOptions = document.createElement("div");
@@ -3759,19 +3792,14 @@
           option.classList.add("SpeedControl_Extension_Speed-Option-Item-Active");
         }
         speedOptions.appendChild(option);
-        option.addEventListener("click", (event) => {
-          if (!event.isTrusted) return;
-          const speedValue = parseFloat(speed);
-          this.speedDisplayText(player, speedValue + "×");
-          this.setVideoRate(speedValue, player.querySelector("video"));
-          this.currentSpeed = speedValue;
-          this.updateVideoPlaySpeedStorage(speedValue);
-          button.querySelector("span").textContent = "" + speedValue + "×";
-          speedOptions.querySelectorAll(".SpeedControl_Extension_Speed-Option-Item").forEach((element) => {
-            element.classList.remove("SpeedControl_Extension_Speed-Option-Item-Active");
-          });
-          event.target.classList.add("SpeedControl_Extension_Speed-Option-Item-Active");
-        });
+      });
+      this.button = button;
+      this.options = speedOptions;
+      speedOptions.addEventListener("click", event => {
+        const option = event.target.closest("[data-speed]");
+        if (!event.isTrusted || option?.parentElement !== speedOptions) return;
+        const value = Number(option.dataset.speed);
+        if (this.select?.(player, value)) this.speedDisplayText(player, this.currentSpeed + "×");
       });
       player.appendChild(speedOptions);
       commonUtil.bindHoverMenu(button, speedOptions, player);
@@ -3780,7 +3808,6 @@
       StorageUtil.setValue(StorageUtil.keys.youtube.videoPlaySpeed, speedValue);
     },
     speedDisplayText: function(player, text) {
-      // CUSTOM[SPEED] 프레임마다 스타일을 쓰지 않고 브라우저가 배속 표시를 페이드아웃한다.
       player.querySelector("#youtube-extension-text-box")?.remove();
       const label = document.createElement("div");
       label.id = "youtube-extension-text-box";
@@ -3788,16 +3815,20 @@
       player.prepend(label);
       label.animate([{ opacity: 0.8 }, { opacity: 0 }], 1500).onfinish = () => label.remove();
     },
-    setVideoRate: function(speed, video) {
-      if (video && video.playbackRate !== speed)
-        video.playbackRate = speed;
+    display(value) {
+      this.currentSpeed = value;
+      if (!this.button?.isConnected) return;
+      const label = value + "×";
+      if (this.button.firstChild.textContent === label) return;
+      this.button.firstChild.textContent = label;
+      for (const option of this.options.children)
+        option.classList.toggle("SpeedControl_Extension_Speed-Option-Item-Active", Number(option.dataset.speed) === value);
     }
   };
 
   const MarkOrRemoveAd = {
     generateRemoveAdElementId: "removeADHTMLElement_" + Math.ceil(Math.random() * 1e8),
     markADHTMLElement: function() {
-      // CUSTOM[AD-MARKER] 생성한 ID를 ID로 조회해 광고 표시 UI의 중복 생성을 막는다.
       if (document.getElementById(this.generateRemoveAdElementId)) {
         return;
       }
@@ -3808,17 +3839,13 @@
         `tp-yt-paper-dialog:has(yt-mealbar-promo-renderer)`,
         `ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-ads"]`,
         `#related #player-ads`,
-        `#related ytd-ad-slot-renderer`,
         `ytd-ad-slot-renderer`,
         `yt-mealbar-promo-renderer`,
         `ytd-popup-container:has(a[href="/premium"])`,
         `ad-slot-renderer`,
         `ytm-companion-ad-renderer`
       ];
-      cssMarkSelectorArr.forEach((selector, index) => {
-        cssMarkSelectorArr[index] = `${selector} *{text-decoration:line-through!important;text-decoration-thickness:2px!important;}`;
-      });
-      const cssText = cssMarkSelectorArr.join(" ");
+      const cssText = cssMarkSelectorArr.join(" *,") + " *{text-decoration:line-through!important;text-decoration-thickness:2px!important;}";
       const style = document.createElement(`style`);
       style.id = this.generateRemoveAdElementId;
       (document.head || document.body).appendChild(style);
@@ -3854,7 +3881,6 @@
       location.reload();
     },
     isDarkTheme: function(enabled, isReload) {
-      // CUSTOM[THEME] PREF의 다른 설정과 f6 안의 테마 외 비트를 보존한다.
       const previous = document.cookie.split(/;\s*/).find(cookie => cookie.startsWith("PREF="))?.slice(5) || "";
       const fields = previous ? previous.split("&") : [];
       const index = fields.findIndex(field => field.startsWith("f6="));
@@ -3893,18 +3919,16 @@
         try {
           link.click();
         } finally {
-          // CUSTOM[SCREENSHOT] 다운로드 시작 후 PNG가 탭 메모리에 계속 남지 않게 한다.
           setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
       }, "image/png");
     }
   };
 
-  const Dialog = function() {
+  const getDialog = function() {
     class Dialog2 {
       constructor() {
         this.mask = document.createElement("div");
-        // Keep the site's DOM queries, labels and scripts separate from the GM settings form.
         this.root = this.mask.attachShadow({ mode: "closed" });
         this.dialogStyle = document.createElement("style");
         this.mask.classList.add("dialog-gcc-mask");
@@ -3935,7 +3959,6 @@
         this.root.append(this.dialogStyle, this.content);
       }
       middleBox(param) {
-        // CUSTOM[TRUSTED-HTML] 비우기에는 HTML 대입 대신 DOM API를 사용한다.
         this.content.replaceChildren();
         if (param.hasOwnProperty("direction")) {
           this.content.setAttribute("data-extension-direction", param.direction);
@@ -4001,7 +4024,6 @@
           "max-height": "400px",
           "overflow": "auto"
         });
-        // CUSTOM[ADGUARD] 대화상자 HTML에는 AdGuard의 Trusted Types 정책을 적용한다.
         this.dialogContent.innerHTML = typeof ADG_policyApi !== "undefined" && ADG_policyApi.isSupported ? ADG_policyApi.createHTML(param.content) : param.content;
         this.content.appendChild(this.dialogContent);
         param.onContentReady(this);
@@ -4026,7 +4048,7 @@
         dialog = new Dialog2();
       }
       return dialog;
-    }();
+    };
   }();
 
 
@@ -4040,7 +4062,6 @@
           "function_is_theme_progress_bar_open": "Enable video playback progress bar beautification.",
           "function_is_speed_control_open": "Enable video fast forward (playback speed selectable).",
           "function_is_mark_or_remove_ad_open": "Strike through ad text.",
-          // CUSTOM[SETTINGS-LABELS] 새 설정은 en/ko를 제공하고 다른 언어의 누락 항목에는 en을 사용한다.
           "function_block_home_miniplayer": "Block automatic miniplayer on Home",
           "function_framegen_auto": "Turn on Framegen automatically",
           "function_framegen_delay": "Delay after playback starts",
@@ -4351,7 +4372,6 @@
       const showSettingDialog = () => {
         this.showSettingDialog();
       };
-      // CUSTOM[PIP] 주 플레이어와 Picture-in-Picture API 존재를 확인한 뒤 실행한다.
       const pictureToPicture = () => {
         const video = player.querySelector("video");
         if (video && "pictureInPictureEnabled" in document && typeof video.requestPictureInPicture === "function") {
@@ -4362,10 +4382,9 @@
           }
         }
       };
-      // CUSTOM[PERFORMANCE] 반복 재생은 클릭/loadedmetadata로 반영하고 1초 상시 타이머를 사용하지 않는다.
-      const videoLoop = (event) => {
+      const videoLoop = (element) => {
         this.loopEnabled = !this.loopEnabled;
-        event.currentTarget.replaceChildren(this.loopEnabled ? this.genrateLoopSvg() : this.genrateNotLoopSvg());
+        element.replaceChildren(this.loopEnabled ? this.genrateLoopSvg() : this.genrateNotLoopSvg());
         StorageUtil.setValue(StorageUtil.keys.youtube.videoLoop, this.loopEnabled);
         const video = player.querySelector("video");
         if (video) video.loop = this.loopEnabled;
@@ -4415,11 +4434,13 @@
         if (item.hasOwnProperty("icon")) {
           element.appendChild(item.icon);
         }
-        element.addEventListener("click", event => {
-          if (event.isTrusted) item.onclick(event);
-        });
+        element.dataset.tool = i;
         parent.appendChild(element);
       }
+      parent.addEventListener("click", event => {
+        const tool = event.target.closest("[data-tool]");
+        if (event.isTrusted && tool?.parentElement === parent) btns[tool.dataset.tool].onclick(tool);
+      });
     },
     genrateBoxContainer: function(button, player) {
       const toolBoxContainer = document.createElement("div");
@@ -4434,8 +4455,11 @@
     },
     mount: function(player, controls) {
       const buttonId = "toolBox_extension_codehemu_x";
-      if (controls.querySelector("#" + buttonId)) return;
-      player.querySelector("#toolbox_extension_container")?.remove();
+      const existing = controls.querySelector("#" + buttonId);
+      const previousMenu = player.querySelector("#toolbox_extension_container");
+      if (existing && previousMenu) return existing;
+      existing?.remove();
+      previousMenu?.remove();
       const boxContainer = document.createElement("div");
       boxContainer.className = "ytp-button";
       boxContainer.id = buttonId;
@@ -4451,11 +4475,11 @@
       this.genrateBoxContainer(boxContainer, player);
       const video = player.querySelector("video");
       if (video) video.loop = this.loopEnabled;
+      return boxContainer;
     },
     showSettingDialog: function() {
       const functionState = StorageUtil.getFunctionState();
       const language = LangueUtil.getLanguage();
-      // CUSTOM[FRAMEGEN-SETTINGS] 자동 켜기와 대기 시간은 함께 저장하며, 기존 설정처럼 창을 닫을 때 적용한다.
       const framegenSettings = StorageUtil.getFramegenSettings();
       const styleSheet = `
 			.row-item{
@@ -4623,13 +4647,12 @@
 			</div>
 			<p class="setting-hint" id="framegenSettingsHint" data-i18n="function_framegen_hint"></p>
 		`;
-      Dialog.showMake({
+      getDialog().showMake({
         title: language.content.function_setting_title,
         content,
         styleSheet,
         direction: language.direction,
         onContentReady: function($that) {
-          // CUSTOM[SETTINGS] 페이지 코드가 만든 클릭이나 변경 이벤트로 저장된 설정을 바꾸지 않는다.
           const form = $that.dialogContent;
           form.addEventListener("click", event => {
             if (!event.isTrusted) event.preventDefault();
@@ -4645,8 +4668,6 @@
           framegenAuto.checked = framegenSettings.enabled;
           framegenDelay.value = framegenSettings.delaySeconds;
           framegenDelay.disabled = !framegenSettings.enabled;
-          // A page's execCommand can emit trusted input/change on the focused editor
-          // without a user beforeinput. Commit only the last user-edited value.
           let editingDelay = false;
           let enteredDelay = framegenSettings.delaySeconds;
           framegenDelay.addEventListener("beforeinput", event => {
@@ -4707,68 +4728,368 @@
     }
   };
 
-  // CUSTOM[PLAYER-TOOLS] 도구상자와 배속 버튼은 같은 플레이어를 기다린다. 홈에서는 반복 조회하지 않는다.
-  function startPlayerTools(speedEnabled) {
-    ToolBox.start();
-    if (speedEnabled) SpeedControl.start();
-    // CUSTOM[PLAYER-TOOLS] 영화관 모드는 기본 컨테이너 밖에 같은 메인 플레이어를 배치한다.
-    const playerSelector = "ytd-watch-flexy #movie_player, #player-container-outer .html5-video-player";
-    const onPlayerPage = () => /^\/(?:watch|live|clip)(?:\/|$)/.test(location.pathname);
-    let observer = null;
-    let timeout;
-    const stop = () => {
-      observer?.disconnect();
-      observer = null;
-      clearTimeout(timeout);
-    };
-    const mount = root => {
-      const candidates = root.matches?.(".ytp-right-controls") ? [root] : root.querySelectorAll(".ytp-right-controls");
-      for (const controls of candidates) {
-        const player = controls.closest(playerSelector);
-        if (!isPagePlayer(player)) continue;
-        stop();
-        ToolBox.mount(player, controls);
-        if (speedEnabled) SpeedControl.mount(player, controls);
-        return true;
+  const eventChannels = new WeakMap();
+  function subscribe(target, type, handler, capture = false) {
+    let channels = eventChannels.get(target);
+    if (!channels) eventChannels.set(target, channels = new Map());
+    const key = (capture ? "+" : "-") + type;
+    let handlers = channels.get(key);
+    if (!handlers) {
+      handlers = new Set();
+      const dispatch = event => handlers.forEach(callback => callback(event));
+      handlers.dispatch = dispatch;
+      channels.set(key, handlers);
+      target.addEventListener(type, dispatch, capture);
+    }
+    handlers.add(handler);
+    return () => {
+      handlers.delete(handler);
+      if (!handlers.size) {
+        target.removeEventListener(type, handlers.dispatch, capture);
+        channels.delete(key);
       }
-      return false;
     };
-    const sync = () => {
-      if (!onPlayerPage()) { stop(); return; }
-      if (mount(document) || observer) return;
-      // CUSTOM[PLAYER-TOOLS] 준비 중에 추가되거나 표시된 부분만 검사한다. 이전 영상의 도구에는 연결하지 않는다.
-      observer = new MutationObserver(records => {
-        if (!onPlayerPage()) { stop(); return; }
-        for (const record of records) {
-          if (record.type === "attributes") {
-            if (!record.target.hidden && mount(record.target)) return;
-          } else {
-            for (const node of record.addedNodes)
-              if (node.nodeType === Node.ELEMENT_NODE && mount(node)) return;
-          }
-        }
-      });
-      observer.observe(document, { childList: true, subtree: true, attributeFilter: ["hidden", "video-id"] });
-      timeout = setTimeout(stop, 10000);
-    };
-    document.addEventListener("loadedmetadata", event => {
-      const video = event.target;
-      if (!onPlayerPage() || !(video instanceof HTMLVideoElement) ||
-          !isPagePlayer(video.closest("#movie_player"))) return;
-      sync();
-      video.loop = ToolBox.loopEnabled;
-      if (speedEnabled) SpeedControl.setVideoRate(SpeedControl.currentSpeed, video);
-    }, true);
-    document.addEventListener("yt-player-updated", sync);
-    document.addEventListener("yt-navigate-start", stop);
-    document.addEventListener("yt-navigate-finish", sync);
-    window.addEventListener("pagehide", stop);
-    window.addEventListener("pageshow", sync);
-    sync();
   }
 
-  // CUSTOM[HOME-MINIPLAYER-BEGIN] 홈에서만 자동 미니플레이어를 가리고, 전용 닫기 버튼으로 재생까지 종료한다.
-  // CUSTOM[HOME-MINIPLAYER-BEGIN] 기본 ON이며 설정 OFF면 감시하지 않는다. 초기 탐색 후 네이티브 플레이어 영역만 감시한다.
+  function startPlayerTools(speedEnabled) {
+    if (speedEnabled) SpeedControl.start();
+    const selector = "ytd-watch-flexy #movie_player, #player-container-outer .html5-video-player, #player-full-bleed-container .html5-video-player, ytd-watch-flexy .html5-video-player";
+    const hostSelector = "#movie_player, .html5-video-player";
+    const excluded = '[hidden], [aria-hidden="true"], ytd-miniplayer, ytd-video-preview, ytd-inline-preview-player-renderer, .ytp-player-minimized';
+    const rendered = node => node.checkVisibility ? node.checkVisibility({visibilityProperty: true}) :
+      node.getClientRects().length > 0 && getComputedStyle(node).visibility !== "hidden";
+    const pageKey = () => location.pathname === "/watch" ? "/watch/" + currentWatchVideoId() :
+      location.pathname.match(/^\/(?:live|clip)\/[^/]+/)?.[0];
+    const ownerId = host => host.closest("ytd-watch-flexy")?.getAttribute("video-id");
+    const resolve = allowReuse => {
+      const id = currentWatchVideoId() || location.pathname.match(/^\/live\/([^/]+)/)?.[1];
+      const first = document.getElementById("movie_player");
+      const clip = location.pathname.startsWith("/clip/");
+      const eligible = host => {
+        if (!host.matches(selector) || host.closest(excluded)) return false;
+        const owner = host.closest("ytd-watch-flexy");
+        const contentId = owner?.getAttribute("video-id") || host.getAttribute("video-id");
+        if (id && contentId) return id === contentId;
+        if (id && typeof host.getVideoData === "function") {
+          try {
+            const nativeId = host.getVideoData()?.video_id;
+            if (nativeId) return nativeId === id;
+          } catch {}
+        }
+        return !id || !owner || (!owner.hasAttribute("video-id") && document.getElementsByTagName("ytd-watch-flexy").length === 1);
+      };
+      const mediaFor = host => {
+        for (const items of [host.getElementsByClassName("html5-main-video"), host.getElementsByTagName("video")])
+          for (const item of items)
+            if (item instanceof HTMLVideoElement && item.closest(hostSelector) === host && !item.closest(excluded) && rendered(item))
+              return item;
+      };
+      if (!clip && first && eligible(first)) {
+        if (allowReuse && first === player && controls?.isConnected && ownerId(first) === id && !first.setPlaybackRate) {
+          const items = first.getElementsByTagName("video");
+          const item = items[0];
+          const target = manualTargets.get(pageKey()) ?? SpeedControl.savedSpeed;
+          if (items.length === 1 && item.closest(hostSelector) === first && !item.closest(excluded) &&
+              item.playbackRate === target && item.loop === ToolBox.loopEnabled) return [first, item];
+        }
+        if (rendered(first)) return [first, mediaFor(first)];
+      }
+      const hosts = Array.from(document.querySelectorAll(selector)).filter(host => eligible(host) && rendered(host));
+      if (hosts.length <= 1) return [hosts[0], hosts[0] && mediaFor(hosts[0])];
+      const candidates = hosts.map(host => [host, mediaFor(host)]).filter(([,media]) => media);
+      const selected = candidates.filter(([host]) => host.closest("ytd-watch-flexy")?.matches(".iron-selected, [active], [aria-current=page]"));
+      if (selected.length === 1) return selected[0];
+      const playing = candidates.filter(([,media]) => !media.paused && !media.ended && media.readyState >= 2);
+      return playing.length === 1 ? playing[0] : candidates.length === 1 ? candidates[0] : [];
+    };
+    const mountedControls = new WeakMap();
+    let player, video, controls, toolButton, key, routeKey, state, discoveryRoot, deadline;
+    const manualTargets = new Map();
+    const remember = value => {
+      if (!manualTargets.has(key) && manualTargets.size >= 32) manualTargets.delete(manualTargets.keys().next().value);
+      manualTargets.set(key, value);
+      state.manual = true;
+      state.remaining = 0;
+      state.target = value;
+    };
+    let pendingInput, pointerHold, keyHold;
+    let uiReady = false;
+    let suspended = false;
+    let inAd = false;
+    let observedHost;
+    let unsubscribe = [];
+    const ad = () => !!player?.matches(".ad-showing, .ad-interrupting");
+    const available = () => !suspended && video?.isConnected && !ad();
+    const syncNative = value => {
+      const setter = player.setPlaybackRate;
+      if (!setter || !player.getAvailablePlaybackRates) return;
+      try {
+        const rates = player.getAvailablePlaybackRates();
+        if (!rates?.includes(value)) return;
+        const actual = player.getPlaybackRate?.() ?? video.playbackRate;
+        if (actual !== value && (state.nativeTarget !== value || state.nativeActual !== actual || state.nativeSetter !== setter)) {
+          setter.call(player, value);
+          state.nativeActual = player.getPlaybackRate?.() ?? value;
+        } else state.nativeActual = actual;
+        state.nativeSetter = setter;
+        state.nativeTarget = value;
+      } catch { state.nativeTarget = null; }
+    };
+    const apply = value => {
+      if (!available() || pointerHold != null || keyHold) return;
+      syncNative(value);
+      if (video.playbackRate !== value) {
+        try { video.playbackRate = value; } catch {}
+        if (video.playbackRate !== value) {
+          state.clamped = true;
+          state.remaining = 0;
+        }
+      }
+      SpeedControl.display(video.playbackRate);
+    };
+    const begin = () => {
+      state = { target: manualTargets.get(key) ?? SpeedControl.savedSpeed,
+        manual: manualTargets.has(key), until: performance.now() + 1000, remaining: 2, started: false };
+      apply(state.target);
+    };
+    const hadAd = record => record.target === player && /(?:^|\s)ad-(?:showing|interrupting)(?:\s|$)/.test(record.oldValue || "");
+    const attributes = new MutationObserver(records => {
+      const boundary = records.some(hadAd);
+      sync(undefined, boundary);
+    });
+    const discovery = new MutationObserver(records => {
+      if (suspended || !records.some(record => record.type === "attributes" ||
+          Array.from(record.addedNodes).some(node => node.nodeType === 1 && node.isConnected))) return;
+      if (video?.isConnected && player?.contains(discoveryRoot) && !controls && routeKey === pageKey()) mountControls();
+      else sync();
+    });
+    const stopDiscovery = () => {
+      discovery.disconnect();
+      discoveryRoot = null;
+      clearTimeout(deadline);
+    };
+    const waitForHost = root => {
+      if (!root) return;
+      if (root === player && video && !controls)
+        root = root.getElementsByClassName("ytp-chrome-bottom")[0] || root.querySelector("#controls") || root;
+      if (discoveryRoot === root) return;
+      stopDiscovery();
+      discoveryRoot = root;
+      discovery.observe(root, { childList: true, subtree: true, attributeFilter: ["class", "hidden", "video-id"] });
+      deadline = setTimeout(stopDiscovery, 10000);
+    };
+    const suspend = () => { suspended = true; };
+    const sleep = () => {
+      suspend();
+      pointerHold = keyHold = pendingInput = null;
+      observedHost = null;
+      stopDiscovery();
+      attributes.disconnect();
+      unsubscribe.forEach(remove => remove());
+      unsubscribe = [];
+    };
+    const stop = () => {
+      sleep();
+      player = video = controls = toolButton = state = key = null;
+      SpeedControl.button = SpeedControl.options = null;
+    };
+    const sliderSelector = 'input[type="range"], [role="slider"]';
+    const optionSelector = '[role="menuitemradio"], .ytp-menuitem[aria-checked]';
+    const speedContainer = '.ytp-playbackrate-menu, .ytp-speedslider, .ytp-speedslider-container, [data-playback-rate], [data-playback-speed]';
+    const speedSlider = item => {
+      if (item.closest(speedContainer)) return true;
+      const min = item.getAttribute("min") ?? item.getAttribute("aria-valuemin");
+      const max = item.getAttribute("max") ?? item.getAttribute("aria-valuemax");
+      const step = Number(item.getAttribute("step") ?? item.getAttribute("data-step"));
+      return min !== null && max !== null && Number(min) >= 0 && Number(min) <= 0.5 &&
+        Number(max) > 1 && Number(max) <= 4 && step > 0 && step < 1;
+    };
+    const speedChoice = item => {
+      if (!item || !player.contains(item)) return false;
+      if (item.closest(speedContainer)) return true;
+      if (!item.closest(".ytp-settings-menu")) return false;
+      if (item.matches(sliderSelector)) return speedSlider(item);
+      const panel = item.closest(".ytp-panel-menu, .ytp-panel");
+      if (!panel) return false;
+      if (Array.from(panel.querySelectorAll(sliderSelector)).some(speedSlider)) return true;
+      const rates = new Set();
+      for (const option of panel.querySelectorAll(optionSelector)) {
+        const label = option.textContent.trim().replace(",", ".");
+        const match = /^(\d+(?:\.\d+)?)\s*[×x]?$/i.exec(label);
+        if (match && Number(match[1]) > 0 && Number(match[1]) <= 4) rates.add(Number(match[1]));
+      }
+      return rates.size >= 2 && Array.from(rates).some(rate => !Number.isInteger(rate));
+    };
+    const input = event => {
+      if (!event.isTrusted || !state || !available() || !(event.target instanceof Element)) return;
+      if (event.type === "pointerdown") {
+        if (event.button === 0 && player.contains(event.target) &&
+            !event.target.closest(".ytp-settings-menu, .ytp-speedslider, .ytp-playbackrate-menu")) pointerHold = event.pointerId;
+        return;
+      }
+      let control;
+      if (event.type === "keydown") {
+        if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest("input, textarea, [contenteditable=true]")) return;
+        if (event.key === " " || event.key === "ArrowRight") { keyHold = event.code; return; }
+        if (event.key !== "<" && event.key !== ">") return;
+      } else {
+        control = event.target.closest(optionSelector + ", " + sliderSelector + ", .ytp-speedslider");
+        if (!speedChoice(control)) {
+          pendingInput = null;
+          return;
+        }
+        if (event.type === "click" && pendingInput?.control === control && pendingInput.until >= performance.now()) return;
+      }
+      pendingInput = { control, rate: video.playbackRate, until: performance.now() + 350 };
+    };
+    const release = event => {
+      if (event.type === "blur") { pointerHold = keyHold = null; return; }
+      if (event.type === "keyup") { if (event.code === keyHold) keyHold = null; }
+      else if (event.pointerId === pointerHold) pointerHold = null;
+    };
+    const checkRate = type => {
+      if (!state || !available() || pointerHold != null || keyHold) return;
+      const actual = video.playbackRate;
+      if (pendingInput && actual !== pendingInput.rate && performance.now() <= pendingInput.until) {
+        remember(actual);
+        pendingInput = null;
+      }
+      if (!state.started && type === "playing") {
+        state.started = true;
+        if (!state.manual && !state.clamped) state.remaining = 2;
+        state.until = performance.now() + 1000;
+      }
+      if (!state.manual && !state.clamped && actual !== state.target && state.remaining && performance.now() <= state.until) {
+        state.remaining--;
+        apply(state.target);
+      } else {
+        if (actual === state.target && type !== "ratechange") syncNative(actual);
+        SpeedControl.display(actual);
+      }
+    };
+    const media = event => {
+      if (suspended || !(event.target instanceof HTMLVideoElement)) return;
+      if (event.target !== video || routeKey !== pageKey() || routeKey?.startsWith("/clip/") ||
+          !controls?.isConnected && uiReady || inAd !== ad()) sync(event);
+      else if (available()) {
+        if (event.type === "loadedmetadata" && uiReady) video.loop = ToolBox.loopEnabled;
+        if (speedEnabled && (event.type !== "ratechange" || state && video.playbackRate !== state.target)) {
+          if (video.closest(excluded) || video.closest(hostSelector) !== player) return;
+          if (state && video.playbackRate !== state.target && !rendered(video)) return;
+          checkRate(event.type);
+        }
+      }
+    };
+    const listen = () => {
+      const types = speedEnabled ? ["loadedmetadata", "loadeddata", "canplay", "play", "playing", "ratechange"] : ["loadedmetadata", "playing"];
+      for (const type of types) unsubscribe.push(subscribe(document, type, media, true));
+      if (!speedEnabled) return;
+      for (const type of ["pointerdown", "keydown", "input", "click"]) unsubscribe.push(subscribe(window, type, input, true));
+      for (const type of ["pointerup", "pointercancel", "keyup", "blur"]) unsubscribe.push(subscribe(window, type, release, true));
+    };
+    const sync = (signal, boundary = false) => {
+      const route = pageKey();
+      if (suspended || !route) return;
+      if (!unsubscribe.length) listen();
+      if (!document.documentElement) return;
+      const [host, nextVideo] = resolve(signal?.type === "yt-navigate-finish");
+      const nextKey = route.startsWith("/clip/") && host ? route + "/" + (ownerId(host) || "") : route;
+      const changed = key !== nextKey || player !== host || video !== nextVideo;
+      if (changed && discoveryRoot) stopDiscovery();
+      if (player !== host) {
+        controls = null;
+        SpeedControl.button = SpeedControl.options = null;
+      }
+      if (observedHost !== host) {
+        attributes.disconnect();
+        observedHost = host;
+        if (host) {
+          if (speedEnabled) attributes.observe(host, { attributeFilter: ["class"], attributeOldValue: true });
+          const owner = host.closest("ytd-watch-flexy");
+          if (owner) attributes.observe(owner, { attributeFilter: ["video-id", "hidden"] });
+        }
+      } else if (host && signal?.type === "yt-navigate-finish") {
+        boundary ||= attributes.takeRecords().some(hadAd);
+      }
+      if (changed) {
+        state = pendingInput = null;
+        pointerHold = keyHold = null;
+      }
+      routeKey = route;
+      key = nextKey;
+      player = host;
+      video = nextVideo;
+      const exited = inAd || boundary;
+      inAd = ad();
+      if (video && !inAd) {
+        if (uiReady && video.loop !== ToolBox.loopEnabled) video.loop = ToolBox.loopEnabled;
+        if (speedEnabled) {
+          if (!state || exited) begin();
+          if (signal && (!signal.target || !(signal.target instanceof HTMLVideoElement) || signal.target === video)) checkRate(signal.type);
+        }
+      }
+      if (uiReady) mountControls();
+    };
+    const mountControls = () => {
+      const host = player;
+      const nextControls = host?.getElementsByClassName("ytp-right-controls")[0];
+      if (!nextControls) controls = toolButton = null;
+      if (nextControls && (nextControls !== controls || toolButton?.parentElement !== nextControls ||
+          (speedEnabled && (SpeedControl.button?.parentElement !== nextControls || SpeedControl.options?.parentElement !== host)))) {
+        controls = nextControls;
+        let mounted = mountedControls.get(controls);
+        if (!mounted || mounted.host !== host || mounted.tool.parentNode !== controls ||
+            (speedEnabled && (mounted.button.parentNode !== controls || mounted.options.parentNode !== host))) {
+          const tool = ToolBox.mount(host, controls);
+          if (speedEnabled) SpeedControl.mount(host, controls);
+          mounted = { host, tool, button: SpeedControl.button, options: SpeedControl.options };
+          mountedControls.set(controls, mounted);
+        }
+        toolButton = mounted.tool;
+        if (speedEnabled) {
+          SpeedControl.button = mounted.button;
+          SpeedControl.options = mounted.options;
+          if (video && !inAd) SpeedControl.display(video.playbackRate);
+        }
+      }
+      if (host && video && nextControls) {
+        if (discoveryRoot) stopDiscovery();
+      } else waitForHost(host || document.getElementById("page-manager") || document.body || document.documentElement);
+    };
+    if (speedEnabled) SpeedControl.select = (host, value) => {
+      sync();
+      if (host !== player || !state || !available()) return false;
+      remember(value);
+      SpeedControl.savedSpeed = value;
+      apply(value);
+      SpeedControl.updateVideoPlaySpeedStorage(value);
+      return true;
+    };
+    const resume = event => { suspended = false; if (!pageKey()) stop(); else sync(event); };
+    if (speedEnabled && pageKey()) listen();
+    return () => {
+      subscribe(document, "yt-navigate-start", suspend);
+      subscribe(document, "yt-navigate-finish", resume);
+      for (const type of ["yt-page-data-updated", "yt-player-updated"]) subscribe(document, type, sync);
+      subscribe(window, "pagehide", sleep);
+      subscribe(window, "pageshow", resume);
+      commonUtil.onPageLoad(() => {
+        ToolBox.start();
+        if (speedEnabled) SpeedControl.insertStyle();
+        uiReady = true;
+        resume();
+      });
+    };
+  }
+
+  const {
+    isOpenCommentTable,
+    isOpenThemeProgressBar,
+    isOpenSpeedControl,
+    isOpenMarkOrRemoveAd
+  } = StorageUtil.getFunctionState();
+  const mountPlayerTools = startPlayerTools(isOpenSpeedControl);
+
   function startBlockHomeMiniplayer() {
     if (StorageUtil.getValue(StorageUtil.keys.youtube.blockHomeMiniplayer, true) === false)
       return;
@@ -4778,55 +5099,59 @@
     let timer = null;
     let style = null;
     let clickedButtons = new WeakSet();
-    let watchedTargets = [];
+    let miniplayer, player, stopPresence, waitingForClose;
     const stop = () => {
       observer?.disconnect();
-      observer = null;
       stateObserver?.disconnect();
-      stateObserver = null;
-      watchedTargets = [];
+      stopPresence?.();
+      waitingForClose?.();
+      waitingForClose = stopPresence = observer = stateObserver = player = miniplayer = null;
       clearTimeout(timer);
-      timer = null;
     };
     const closeMiniplayer = () => {
-      if (location.pathname !== "/")
+      if (location.pathname !== "/" || !player?.isConnected ||
+          !(miniplayer?.contains(player) || player.classList.contains("ytp-player-minimized"))) {
+        waitingForClose?.(); waitingForClose = null;
         return;
-      const player = document.querySelector("ytd-miniplayer #movie_player, #movie_player.ytp-player-minimized");
-      if (!player)
-        return;
-      for (const video of player.querySelectorAll("video")) {
-        if (!video.paused)
-          video.pause();
       }
-      const closeButton = player.querySelector(".ytp-miniplayer-close-button");
-      if (closeButton && !closeButton.disabled && !clickedButtons.has(closeButton)) {
-        clickedButtons.add(closeButton);
-        closeButton.click();
+      for (const video of player.getElementsByTagName("video")) if (!video.paused) video.pause();
+      const close = player.getElementsByClassName("ytp-miniplayer-close-button")[0];
+      if (!close && !waitingForClose) {
+        const pending = new MutationObserver(closeMiniplayer);
+        pending.observe(player, { childList: true, subtree: true });
+        waitingForClose = () => pending.disconnect();
+      } else if (close) {
+        waitingForClose?.(); waitingForClose = null;
       }
-      // CUSTOM[HOME-MINIPLAYER-STATE] 닫기 이벤트 후에도 남는 네이티브 축소 상태를 해제한다.
+      if (close && !close.disabled && !clickedButtons.has(close)) {
+        clickedButtons.add(close);
+        close.click();
+      }
       if (player.classList.contains("ytp-player-minimized") && typeof player.setMinimized === "function")
         player.setMinimized(false);
-
     };
     const observeNativePlayer = () => {
-      if (location.pathname !== "/")
-        return;
-      const miniplayer = document.querySelector("ytd-miniplayer");
-      const player = document.querySelector("#movie_player");
-      const targets = [miniplayer, player].filter(Boolean);
-      const nestedPlayer = miniplayer?.querySelector("#movie_player");
-      if (nestedPlayer && nestedPlayer !== player)
-        targets.push(nestedPlayer);
-      if (targets.length && (targets.length !== watchedTargets.length || targets.some((target, index) => target !== watchedTargets[index]))) {
+      if (!observer || location.pathname !== "/") return;
+      const mini = document.querySelector("ytd-miniplayer");
+      const host = mini?.querySelector("#movie_player") || document.getElementById("movie_player");
+      if (host !== player || mini !== miniplayer) {
+        waitingForClose?.(); waitingForClose = null;
         observer.disconnect();
         stateObserver.disconnect();
-        watchedTargets = targets;
-        for (const target of targets) {
-          observer.observe(target, { childList: true, subtree: true });
-          stateObserver.observe(target, { attributes: true, attributeFilter: ["class", "active", "hidden"] });
-        }
+        player = host;
+        miniplayer = mini;
+        if (mini) observer.observe(mini, { subtree: true, childList: true });
+        if (host) stateObserver.observe(host, { attributeFilter: ["class", "active", "hidden"] });
+      }
+      const app = document.querySelector("ytd-app") || document.getElementById("page-manager")?.parentElement;
+      if (app) observer.observe(app, {childList: true});
+      if (player) {
         clearTimeout(timer);
-        timer = null;
+        stopPresence?.();
+        stopPresence = null;
+      } else if (!stopPresence) {
+        const mount = document.querySelector("ytd-miniplayer, #page-manager, #feed") || document.body || document.documentElement;
+        stopPresence = watchPresence(mount, "#movie_player", observeNativePlayer);
       }
       closeMiniplayer();
     };
@@ -4846,49 +5171,54 @@
         return;
       if (!style) {
         style = document.createElement("style");
-        style.textContent = "html[" + attribute + "] ytd-miniplayer, html[" + attribute + "] #movie_player.ytp-player-minimized { display: none !important; }";
+        const targets = " :is(ytd-miniplayer, #movie_player.ytp-player-minimized)";
+        style.textContent = "html[" + attribute + "]" + targets + "{display:none!important}";
         (document.head || root).appendChild(style);
       }
       observer = new MutationObserver(observeNativePlayer);
-      stateObserver = new MutationObserver(observeNativePlayer);
-      observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["id"] });
+      stateObserver = new MutationObserver(closeMiniplayer);
       timer = setTimeout(stop, 15000);
       observeNativePlayer();
     };
-    document.addEventListener("playing", (event) => {
+    subscribe(document, "playing", (event) => {
       if (location.pathname === "/" && event.target.matches?.("ytd-miniplayer #movie_player video, #movie_player.ytp-player-minimized video")) {
-        // 같은 버튼을 재사용한 미니플레이어도 새로 재생되면 닫을 수 있다.
         clickedButtons = new WeakSet();
         sync();
       }
     }, true);
-    document.addEventListener("yt-navigate-start", sync);
-    document.addEventListener("yt-navigate-finish", sync);
+    subscribe(document, "yt-player-updated", sync);
+    subscribe(document, "yt-navigate-start", stop);
+    subscribe(document, "yt-navigate-finish", sync);
     window.addEventListener("popstate", sync);
-    window.addEventListener("pagehide", stop);
-    window.addEventListener("pageshow", sync);
+    subscribe(window, "pagehide", stop);
+    subscribe(window, "pageshow", sync);
     if (document.readyState === "loading")
       document.addEventListener("DOMContentLoaded", sync, { once: true });
     else
       sync();
   }
   startBlockHomeMiniplayer();
-  // CUSTOM[HOME-MINIPLAYER-END] 일반 영상 페이지·홈 미리보기·브라우저 PiP에는 적용하지 않는다.
 
   function currentWatchVideoId() {
     return location.pathname === "/watch" ? new URLSearchParams(location.search).get("v") || "" : "";
   }
 
   function isPagePlayer(player, videoId = currentWatchVideoId()) {
-    if (!player || player.closest("[hidden], ytd-miniplayer, ytd-video-preview, ytd-inline-preview-player-renderer")) return false;
+    if (!player || player.classList.contains("ytp-player-minimized") || player.closest('[hidden], [aria-hidden="true"], ytd-miniplayer, ytd-video-preview, ytd-inline-preview-player-renderer')) return false;
     const ownerId = player.closest("ytd-watch-flexy")?.getAttribute("video-id");
     return !videoId || !ownerId || ownerId === videoId;
   }
 
+  let cachedWatchPage;
+  const releaseWatchPage = () => { cachedWatchPage = null; };
+  subscribe(document, "yt-navigate-start", releaseWatchPage);
+  subscribe(window, "pagehide", releaseWatchPage);
   function findVisibleWatchPage(videoId) {
-    for (const page of document.querySelectorAll("ytd-watch-flexy")) {
+    if (cachedWatchPage?.isConnected && cachedWatchPage.getAttribute("video-id") === videoId && !cachedWatchPage.closest("[hidden]"))
+      return cachedWatchPage;
+    for (const page of document.getElementsByTagName("ytd-watch-flexy")) {
       if (page.getAttribute("video-id") === videoId && !page.closest("[hidden]"))
-        return page;
+        return cachedWatchPage = page;
     }
     return null;
   }
@@ -4899,21 +5229,58 @@
   }
 
   function hasOpenPlayerMenu() {
-    return Array.from(document.querySelectorAll('.ytp-contextmenu, .ytp-settings-menu')).some(menu =>
-      menu.getClientRects().length && getComputedStyle(menu).visibility === 'visible');
+    for (const name of ['ytp-contextmenu', 'ytp-settings-menu']) {
+      for (const menu of document.getElementsByClassName(name))
+        if (menu.getClientRects().length && getComputedStyle(menu).visibility === 'visible') return true;
+    }
+    return false;
   }
 
-  // CUSTOM[PERFORMANCE] 처음 1초는 빠르게 확인하고, 없는 컨트롤은 종료 시각까지 초당 한 번만 찾는다.
-  function controlRetryDelay(deadline, windowMs) {
-    const remaining = deadline - Date.now();
-    return Math.max(0, Math.min(remaining, remaining > windowMs - 1000 ? 250 : 1000));
+  function watchPresence(root, selector, notify, attributes = []) {
+    const observer = new MutationObserver(records => {
+      const candidates = new Set();
+      for (const record of records) {
+        if (record.type === "attributes") candidates.add(record.target);
+        else for (const node of record.addedNodes) if (node.nodeType === 1 && node.isConnected) candidates.add(node);
+      }
+      for (const node of candidates) {
+        if (!node.isConnected || candidates.has(node.parentElement)) continue;
+        if (node.matches(selector) || (node.firstElementChild && node.querySelector(selector))) {
+          notify();
+          return;
+        }
+      }
+    });
+    const options = { childList: true, subtree: true };
+    if (attributes.length) options.attributeFilter = attributes;
+    observer.observe(root, options);
+    return () => observer.disconnect();
   }
 
-  // CUSTOM[FRAMEGEN-BEGIN] Framegen 1.4.7의 실제 페이지 버튼을 사용해 설정한 대기 시간(기본 3초) 뒤 한 번 켠다.
-  // CUSTOM[FRAMEGEN-BEGIN] 숨겨진 컨트롤도 클릭 가능하다. 이미 ON이거나 수동으로 조작한 영상은 다시 토글하지 않는다.
-  // CUSTOM[FRAMEGEN-BEGIN] 광고·탐색·일시정지에서는 대기를 취소하며 확장이 없을 때의 재시도는 15초로 제한한다.
+  const routeInputs = [];
+  let inputRoute = location.pathname;
+  function listenOnRoute(target, type, handler, capture = false, includeShorts = false) {
+    const entry = { target, type, handler, capture, includeShorts, attached: false };
+    routeInputs.push(entry);
+    updateRouteInput(entry);
+  }
+  function updateRouteInput(entry) {
+    const enabled = inputRoute === "/watch" || (entry.includeShorts && inputRoute.startsWith("/shorts/"));
+    if (entry.attached === enabled) return;
+    entry.attached = enabled;
+    if (enabled) entry.remove = subscribe(entry.target, entry.type, entry.handler, entry.capture);
+    else entry.remove();
+  }
+  function updateInputRoute(path) {
+    if (inputRoute === path) return;
+    inputRoute = path;
+    routeInputs.forEach(updateRouteInput);
+  }
+  subscribe(document, "yt-navigate-finish", () => updateInputRoute(location.pathname), true);
+  subscribe(window, "pagehide", () => updateInputRoute(""));
+  subscribe(window, "pageshow", () => updateInputRoute(location.pathname));
+
   function startAutoFramegen() {
-    // CUSTOM[FRAMEGEN-SETTINGS] 설정 OFF면 감시도 시작하지 않는다. 대기 시간 뒤 버튼 재시도는 최대 15초다.
     const settings = StorageUtil.getFramegenSettings();
     if (!settings.enabled)
       return;
@@ -4924,28 +5291,36 @@
     let video = null;
     let handled = false;
     let navigating = false;
-    let videoDeadline = 0;
+    let stopWaiting, adObserver;
+    let waitingForVideo = false;
     const currentKey = () => {
       const videoId = currentWatchVideoId();
       return videoId ? "/watch/" + videoId : location.pathname.match(/^\/shorts\/[^/]+/)?.[0] || "";
     };
     const cancel = () => {
+      stopWaiting?.();
+      adObserver?.disconnect();
+      stopWaiting = adObserver = null;
+      waitingForVideo = false;
       clearTimeout(timer);
       timer = null;
     };
-    const playingVideo = () => {
+    const playingVideo = measure => {
       let videos;
       if (location.pathname === "/watch") {
         const flexy = findVisibleWatchPage(currentWatchVideoId());
-        videos = flexy ? flexy.querySelectorAll("#movie_player video") : [];
+        videos = flexy?.getElementsByTagName("video") || [];
       } else {
         videos = document.querySelectorAll("video");
       }
       let best = null;
       let area = 0;
       for (const candidate of videos) {
-        if (candidate.paused || candidate.ended || candidate.readyState < 2 || candidate.closest(".ad-showing, .ad-interrupting"))
+        if (candidate.paused || candidate.ended || candidate.readyState < 2 || candidate.closest(".ad-showing, .ad-interrupting") ||
+            (location.pathname === "/watch" && !candidate.closest("#movie_player")))
           continue;
+        if (candidate.closest("[hidden], ytd-inline-preview-player-renderer, ytd-miniplayer, ytd-video-preview")) continue;
+        if (!measure) return candidate;
         const rect = candidate.getBoundingClientRect();
         const visible = Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0)) * Math.max(0, Math.min(rect.right, innerWidth) - Math.max(rect.left, 0));
         if (visible > area) {
@@ -4955,6 +5330,7 @@
       }
       return best;
     };
+    const adPlaying = () => video?.closest(".ad-showing, .ad-interrupting");
     const schedule = () => {
       if (navigating)
         return;
@@ -4964,67 +5340,104 @@
         pageKey = key;
         video = null;
         handled = false;
-        videoDeadline = Date.now() + 15000;
+
       }
-      if (!key || handled)
+      if (!key || handled || (timer !== null && video?.isConnected && !video.paused && !adPlaying()))
         return;
       const nextVideo = playingVideo();
       if (nextVideo !== video) {
         cancel();
         video = nextVideo;
       }
-      if (timer !== null)
+      if (timer !== null && !waitingForVideo)
         return;
-      // CUSTOM[FRAMEGEN-READY] playing/탐색 완료보다 video-id와 플레이어 DOM이 늦게 준비될 수 있다.
       if (!video) {
-        if (Date.now() < videoDeadline)
-          timer = setTimeout(() => {
-            timer = null;
-            schedule();
-          }, controlRetryDelay(videoDeadline, 15000));
+        if (!waitingForVideo) {
+          waitingForVideo = true;
+          const host = currentWatchPlayer();
+          if (host && host.matches(".ad-showing, .ad-interrupting")) {
+            const observer = new MutationObserver(schedule);
+            observer.observe(host, {attributeFilter: ["class"]});
+            stopWaiting = () => observer.disconnect();
+          }
+          timer = setTimeout(cancel, 15000);
+        }
         return;
       }
       const expectedVideo = video;
-      const deadline = Date.now() + delayMs + 15000;
-      const step = () => {
-        timer = null;
-        if (navigating || currentKey() !== key || handled || !expectedVideo.isConnected || expectedVideo.paused || expectedVideo.ended)
-          return;
+      const host = video.closest("#movie_player, .html5-video-player");
+      if (host) {
+        adObserver = new MutationObserver(() => { if (adPlaying()) { cancel(); schedule(); } });
+        adObserver.observe(host, { attributeFilter: ["class"] });
+      }
+      const attempt = () => {
+        if (navigating || currentKey() !== key || handled || !expectedVideo.isConnected || expectedVideo.paused || expectedVideo.ended ||
+            adPlaying()) return false;
         const button = document.querySelector(buttonSelector);
-        // 버튼이 없는 각 재시도에서는 화면에 보이는 영상 면적을 계산할 필요가 없다.
-        if ((button || Date.now() >= deadline) && playingVideo() !== expectedVideo)
-          return;
-        if (button && (button.getAttribute("aria-pressed") === "true" || button.getAttribute("data-active") === "true")) {
+        if (!button || button.disabled || button.getAttribute("aria-disabled") === "true") return false;
+        const active = playingVideo(true);
+        if (!active) return false;
+        const buttonHost = button.closest("#movie_player, .html5-video-player");
+        if (buttonHost && !buttonHost.contains(active)) return false;
+        if (button.getAttribute("aria-pressed") === "true" || button.getAttribute("data-active") === "true") {
           handled = true;
-          return;
-        }
-        if (button && !button.disabled && button.getAttribute("aria-disabled") !== "true" && button.getAttribute("aria-pressed") === "false") {
+        } else if (!button.disabled && button.getAttribute("aria-disabled") !== "true" && button.getAttribute("aria-pressed") === "false") {
           handled = true;
           button.click();
-          return;
         }
-        if (Date.now() < deadline)
-          timer = setTimeout(step, controlRetryDelay(deadline, 15000));
-        else
-          handled = true;
+        if (handled) cancel();
+        return handled;
       };
-      timer = setTimeout(step, delayMs);
+      timer = setTimeout(() => {
+        timer = null;
+        if (attempt()) return;
+        let root;
+        const observer = new MutationObserver(() => {
+          if (!attempt()) bind();
+        });
+        const bind = () => {
+          const next = document.getElementsByClassName("fc-controls-root")[0];
+          if (root === next && stopWaiting) return;
+          root = next;
+          observer.disconnect();
+          if (root) {
+            observer.observe(root.parentNode, {childList: true});
+            observer.observe(root, {childList: true, subtree: true, attributeFilter: ["class", "aria-label", "aria-disabled", "aria-pressed", "data-active", "disabled"]});
+          } else {
+            const mount = host?.getElementsByClassName("ytp-chrome-bottom")[0] ||
+              host?.getElementsByClassName("ytp-right-controls")[0] || host?.querySelector("#controls") || host;
+            if (mount) {
+              observer.observe(mount, {childList: true, subtree: true});
+              if (mount.classList.contains("ytp-chrome-bottom"))
+                observer.observe(mount.parentElement, {childList: true});
+            }
+            if (document.body) observer.observe(document.body, {childList: true});
+          }
+          stopWaiting = () => observer.disconnect();
+        };
+        bind();
+        timer = setTimeout(() => { attempt(); cancel(); handled = true; }, 15000);
+      }, delayMs);
     };
-    document.addEventListener("playing", schedule, true);
+    listenOnRoute(document, "playing", event => {
+      if (event.target !== video || waitingForVideo) cancel();
+      schedule();
+    }, true, true);
+    subscribe(document, "yt-player-updated", schedule);
     for (const eventName of ["pause", "emptied", "ended"]) {
-      document.addEventListener(eventName, (event) => {
+      listenOnRoute(document, eventName, (event) => {
         if (event.target === video)
           cancel();
-      }, true);
+      }, true, true);
     }
-    document.addEventListener("click", (event) => {
+    listenOnRoute(document, "click", (event) => {
       if (event.target instanceof Element && event.target.closest(buttonSelector)) {
         pageKey = currentKey();
         handled = true;
         cancel();
       }
-    }, true);
-    document.addEventListener("yt-navigate-start", () => {
+    }, true, true);
+    subscribe(document, "yt-navigate-start", () => {
       navigating = true;
       cancel();
     });
@@ -5032,32 +5445,40 @@
       navigating = false;
       schedule();
     };
-    document.addEventListener("yt-navigate-finish", resume);
-    window.addEventListener("pagehide", () => {
+    subscribe(document, "yt-navigate-finish", resume);
+    subscribe(window, "pagehide", () => {
       navigating = true;
       cancel();
     });
-    window.addEventListener("pageshow", resume);
-    schedule();
+    subscribe(window, "pageshow", resume);
+    if (document.documentElement) schedule();
+    else document.addEventListener("DOMContentLoaded", schedule, {once: true});
   }
 
   startAutoFramegen();
-  // CUSTOM[FRAMEGEN-END] 위 함수와 시작 호출을 함께 유지한다. Framegen의 화질·FPS 설정은 변경하지 않는다.
 
-  // CUSTOM[CONTROLS-IDLE] 포인터가 영상 위에 있어도 마지막 조작 1초 뒤 상·하단 컨트롤을 숨긴다.
-  // CUSTOM[CONTROLS-IDLE] 열린 메뉴·드래그·키보드로 선택한 컨트롤은 유지하며 탐색 때 타이머를 정리한다.
   function startPlayerControlsAutoHide() {
     const attribute = 'data-youtub-controls-hidden';
     let player = null;
     let timer = null;
     let hideAt = 0;
     let pointerHeld = false;
-    // 초기 임시 컨테이너에서 watch 화면으로 옮겨지기 전에도 표시 중인 컨트롤을 숨긴다.
-    const visiblePlayer = () => {
-      const videoId = currentWatchVideoId();
+    let hidden = false;
+    let contentId = "";
+    const visiblePlayer = (videoId = currentWatchVideoId()) => {
       if (!videoId) return null;
+      const first = document.getElementById("movie_player");
+      if (!first) return null;
+      const visible = candidate => {
+        if (!isPagePlayer(candidate, videoId)) return false;
+        if (candidate === player) return true;
+        const media = candidate.getElementsByTagName("video")[0];
+        if (media && media.getBoundingClientRect().width > 0) return true;
+        return candidate.getClientRects().length > 0;
+      };
+      if (visible(first)) return first;
       for (const candidate of document.querySelectorAll('#movie_player')) {
-        if (isPagePlayer(candidate, videoId) && candidate.getClientRects().length) return candidate;
+        if (visible(candidate)) return candidate;
       }
       return null;
     };
@@ -5069,7 +5490,6 @@
         opacity: 0 !important; pointer-events: none !important; transition: none !important;
       }
     `);
-    // CUSTOM[CONTROLS-IDLE] 포인터 이동마다 타이머를 교체하지 않고 마지막 입력의 만료 시각만 갱신한다.
     const hideWhenIdle = () => {
       timer = null;
       if (!player?.isConnected) return;
@@ -5078,22 +5498,31 @@
         timer = setTimeout(hideWhenIdle, Math.ceil(remaining));
         return;
       }
-      if (pointerHeld || player !== visiblePlayer() || hasOpenPlayerMenu() ||
-          player.querySelector('.ytp-chrome-top :focus-visible, .ytp-chrome-bottom :focus-visible'))
+      if (pointerHeld || !isPagePlayer(player) || hasOpenPlayerMenu() ||
+          (player.contains(document.activeElement) && document.activeElement.matches('.ytp-chrome-top :focus-visible, .ytp-chrome-bottom :focus-visible')))
         return;
+      hidden = true;
       player.setAttribute(attribute, '');
     };
     const reveal = (nextPlayer) => {
       if (player !== nextPlayer) {
         clearTimeout(timer);
         timer = null;
-        player?.removeAttribute(attribute);
+        player?.removeEventListener('pointermove', move);
+        if (hidden) player?.removeAttribute(attribute);
+        hidden = false;
         player = nextPlayer;
+        player?.addEventListener('pointermove', move, {passive: true});
       }
       if (!player?.isConnected) return;
-      if (player.hasAttribute(attribute)) player.removeAttribute(attribute);
+      if (hidden) { hidden = false; player.removeAttribute(attribute); }
       hideAt = performance.now() + 1000;
       if (timer === null) timer = setTimeout(hideWhenIdle, 1000);
+    };
+    const move = event => {
+      if (!event.isTrusted) return;
+      if (!hidden && timer !== null) { hideAt = performance.now() + 1000; return; }
+      reveal(player);
     };
     const activity = (event) => {
       if (!event.isTrusted || location.pathname !== '/watch' || !(event.target instanceof Element))
@@ -5111,9 +5540,9 @@
       }
       return false;
     };
-    for (const eventName of ['pointermove', 'keydown', 'focusin', 'focusout'])
-      window.addEventListener(eventName, activity, true);
-    window.addEventListener('pointerdown', (event) => {
+    for (const eventName of ['pointerover', 'keydown', 'focusin', 'focusout'])
+      listenOnRoute(window, eventName, activity, true);
+    listenOnRoute(window, 'pointerdown', (event) => {
       if (activity(event))
         pointerHeld = event.button === 0;
     }, true);
@@ -5123,11 +5552,11 @@
         reveal(player);
       }
     };
-    window.addEventListener('pointerup', release, true);
-    window.addEventListener('pointercancel', release, true);
-    window.addEventListener('blur', release);
+    listenOnRoute(window, 'pointerup', release, true);
+    listenOnRoute(window, 'pointercancel', release, true);
+    listenOnRoute(window, 'blur', release);
     for (const eventName of ['playing', 'loadedmetadata']) {
-      document.addEventListener(eventName, (event) => {
+      listenOnRoute(document, eventName, (event) => {
         const nextPlayer = event.target instanceof HTMLVideoElement ? event.target.closest('#movie_player') : null;
         if (nextPlayer && nextPlayer !== player && nextPlayer === visiblePlayer())
           reveal(nextPlayer);
@@ -5138,14 +5567,20 @@
       reveal(null);
     };
     const sync = () => {
-      const nextPlayer = visiblePlayer();
-      if (nextPlayer !== player)
-        reveal(nextPlayer);
+      const videoId = currentWatchVideoId();
+      const nextPlayer = visiblePlayer(videoId);
+      if (nextPlayer === player && videoId === contentId) return;
+      if (nextPlayer && nextPlayer === player) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      contentId = videoId;
+      reveal(nextPlayer);
     };
-    document.addEventListener('yt-navigate-start', stop, true);
-    document.addEventListener('yt-navigate-finish', sync, true);
-    window.addEventListener('pagehide', stop);
-    window.addEventListener('pageshow', sync);
+    subscribe(document, 'yt-navigate-start', () => { pointerHeld = false; }, true);
+    subscribe(document, 'yt-navigate-finish', sync, true);
+    subscribe(window, 'pagehide', stop);
+    subscribe(window, 'pageshow', sync);
     if (document.readyState === 'loading')
       document.addEventListener('DOMContentLoaded', sync, { once: true });
     else
@@ -5153,8 +5588,6 @@
   }
   startPlayerControlsAutoHide();
 
-  // CUSTOM[PLAYBACK] 영상 면과 Space의 실제 입력은 기본 video API로 한 번만 처리한다.
-  // CUSTOM[PLAYBACK] 설정·입력창·버튼은 네이티브 동작을 유지하고 Framegen 캔버스도 영상 면으로 취급한다.
   function startPlaybackControls() {
     let handledSpace = false;
     let feedback = null;
@@ -5174,10 +5607,10 @@
       feedback?.remove();
       feedback = null;
     };
-    // CUSTOM[PLAYBACK-FEEDBACK] 네이티브 클릭을 우회한 조작에도 반투명 재생·정지 표시를 제공한다.
     const showFeedback = (player, video) => {
       if (player !== currentWatchPlayer() || !player.contains(video))
         return;
+      const bounds = player.getBoundingClientRect();
       if (feedback?.parentElement !== player) {
         clearFeedback();
         feedback = document.createElement('div');
@@ -5191,7 +5624,6 @@
         feedback.append(svg);
         player.append(feedback);
       }
-      const bounds = player.getBoundingClientRect();
       const size = Math.min(bounds.width, bounds.height) / 4;
       feedback.style.width = feedback.style.height = `${size}px`;
       feedback.dataset.state = video.paused ? 'pause' : 'play';
@@ -5227,7 +5659,7 @@
       void changePlayback(player, video);
       return true;
     };
-    window.addEventListener('keydown', (event) => {
+    listenOnRoute(window, 'keydown', (event) => {
       if (!event.isTrusted || event.defaultPrevented || event.key !== ' ' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing)
         return;
       if (!(event.target instanceof Element) || hasInteractiveTarget(event))
@@ -5241,14 +5673,14 @@
       }
       handledSpace = toggle(event, currentWatchPlayer());
     }, true);
-    window.addEventListener('keyup', (event) => {
+    listenOnRoute(window, 'keyup', (event) => {
       if (event.isTrusted && event.key === ' ' && handledSpace) {
         handledSpace = false;
         event.preventDefault();
         event.stopImmediatePropagation();
       }
     }, true);
-    window.addEventListener('click', (event) => {
+    listenOnRoute(window, 'click', (event) => {
       if (!event.isTrusted || event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
         return;
       const target = event.target;
@@ -5257,23 +5689,20 @@
       const player = currentWatchPlayer();
       if (!player?.contains(target))
         return;
-      // CUSTOM[PLAYBACK-MENU] 우클릭 메뉴는 body 아래에도 생긴다. 열린 메뉴를 닫는 클릭은 YouTube에 맡긴다.
       if (hasOpenPlayerMenu())
         return;
       if (toggle(event, player))
         player.focus({ preventScroll: true });
     }, true);
-    window.addEventListener('blur', () => { handledSpace = false; });
-    document.addEventListener('yt-navigate-start', () => {
+    listenOnRoute(window, 'blur', () => { handledSpace = false; });
+    subscribe(document, 'yt-navigate-start', () => {
       handledSpace = false;
       clearFeedback();
     }, true);
-    window.addEventListener('pagehide', clearFeedback);
+    subscribe(window, 'pagehide', clearFeedback);
   }
   startPlaybackControls();
 
-  // CUSTOM[AMBIENT-BEGIN] 설정 메뉴를 열거나 저장값을 건드리지 않고 영화 조명 레이어만 기본 숨김 처리한다.
-  // CUSTOM[AMBIENT-BEGIN] 사용자가 영화 조명 메뉴를 직접 조작하면 해당 영상에서는 숨김을 해제한다.
   function startDefaultAmbientOff() {
     const attribute = 'data-youtub-ambient-off';
     let pageVideoId = "";
@@ -5287,7 +5716,7 @@
       }
       document.documentElement?.toggleAttribute(attribute, !!videoId && !manual);
     };
-    document.addEventListener('click', (event) => {
+    listenOnRoute(document, 'click', (event) => {
       if (!event.isTrusted || !(event.target instanceof Element))
         return;
       const item = event.target.closest('[role="menuitemcheckbox"]');
@@ -5299,28 +5728,30 @@
         sync();
       }
     }, true);
-    document.addEventListener('yt-navigate-finish', sync);
-    window.addEventListener('pageshow', sync);
+    subscribe(document, 'yt-navigate-finish', sync);
+    subscribe(window, 'pageshow', sync);
     if (document.documentElement)
       sync();
     else
       document.addEventListener('DOMContentLoaded', sync, { once: true });
   }
 
-  // CUSTOM[AMBIENT-END] 시작 호출까지 개조 범위이며 댓글 레이아웃 설정과 독립적으로 실행한다.
   startDefaultAmbientOff();
 
-  // CUSTOM[SUMMARY-BEGIN] 페이지 준비 3초 후 질문하기 → 동영상을 요약해 줘를 영상당 한 번 자동 클릭한다.
-  // CUSTOM[SUMMARY-BEGIN] 한국어 버튼·PAyouchat 범위, 표시/활성 검사, 제한된 재시도, 탐색 취소와 수동 요청 중복 방지를 유지한다.
   function startAutoVideoSummary() {
     const panelSelector = 'ytd-engagement-panel-section-list-renderer[target-id="PAyouchat"][visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"]';
     const summaryText = "동영상을요약해줘";
     let timer = null;
     let generation = 0;
+    let observer, stopWaiting;
     let pageVideoId = "";
+    let asked = false;
     let finished = false;
     const cancel = () => {
       generation++;
+      observer?.disconnect();
+      stopWaiting?.();
+      stopWaiting = observer = null;
       clearTimeout(timer);
       timer = null;
     };
@@ -5330,23 +5761,29 @@
       if (videoId !== pageVideoId) {
         cancel();
         pageVideoId = videoId;
-        finished = false;
+        finished = asked = false;
       }
       if (!videoId || finished || timer !== null)
         return;
       const run = ++generation;
       timer = setTimeout(() => {
-        let asked = false;
-        let deadline = Date.now() + 10000;
+        const expire = () => {
+          const wasAsked = asked;
+          step();
+          if (wasAsked === asked) { finished = true; cancel(); }
+        };
+        const resetDeadline = () => { clearTimeout(timer); timer = setTimeout(expire, 10000); };
+        resetDeadline();
         const step = () => {
-          timer = null;
           if (run !== generation || currentWatchVideoId() !== videoId || finished)
             return;
           const flexy = findVisibleWatchPage(videoId);
-          const panel = flexy && flexy.querySelector(panelSelector);
+          const panel = flexy && Array.from(flexy.getElementsByTagName("ytd-engagement-panel-section-list-renderer"))
+            .find(element => element.matches(panelSelector));
           const summaryButton = panel && Array.from(panel.querySelectorAll("button")).find((button) => button.textContent.replace(/\s/g, "") === summaryText && clickable(button));
           if (summaryButton) {
             finished = true;
+            cancel();
             summaryButton.click();
             return;
           }
@@ -5354,46 +5791,62 @@
             const askButton = Array.from(flexy.querySelectorAll('ytd-watch-metadata button[aria-label="질문하기"]')).find(clickable);
             if (askButton) {
               asked = true;
-              deadline = Date.now() + 10000;
+              resetDeadline();
               askButton.click();
+              queueMicrotask(step);
             }
           }
-          if (Date.now() >= deadline) {
-            finished = true;
-            return;
+          observer?.disconnect();
+          if (flexy) {
+            observer ||= new MutationObserver(records => {
+              if (records.some(record => record.type !== "childList" ||
+                  Array.from(record.addedNodes).some(node => node.isConnected))) step();
+            });
+            const metadata = flexy.getElementsByTagName("ytd-watch-metadata")[0];
+            const panels = document.getElementById("panels");
+            const options = { subtree: true, childList: true, characterData: true,
+              attributeFilter: ["visibility", "hidden", "inert", "disabled", "aria-disabled", "aria-hidden", "data-disabled", "aria-label", "class", "style"] };
+            for (const container of [metadata, panel, panels]) {
+              if (!container || !flexy.contains(container)) continue;
+              for (let parent = container.parentElement; parent; parent = parent.parentElement) {
+                observer.observe(parent, {childList: parent === container.parentElement, attributeFilter: ["hidden", "aria-hidden", "inert", "class", "style"]});
+                if (parent === flexy) break;
+              }
+            }
+            for (const root of [metadata, panels, panel]) if (root && flexy.contains(root)) observer.observe(root, options);
+            if (!metadata || !panels) observer.observe(flexy, {childList: true, attributeFilter: ["hidden", "aria-hidden", "class", "style"]});
+            if (!metadata) {
+              const primary = flexy.querySelector("#below, #primary");
+              if (primary) observer.observe(primary, options);
+            }
+          } else if (!stopWaiting) {
+            stopWaiting = watchPresence(document.documentElement, 'ytd-watch-flexy[video-id="' + CSS.escape(videoId) + '"]:not([hidden])', () => {
+              stopWaiting(); stopWaiting = null; step();
+            }, ["video-id", "hidden"]);
           }
-          timer = setTimeout(step, controlRetryDelay(deadline, 10000));
         };
         step();
       }, 3000);
     };
-    document.addEventListener("yt-navigate-start", cancel);
-    document.addEventListener("yt-navigate-finish", schedule);
-    document.addEventListener("click", (event) => {
+    subscribe(document, "yt-navigate-start", cancel);
+    subscribe(document, "yt-navigate-finish", schedule);
+    listenOnRoute(document, "click", (event) => {
       const button = event.target instanceof Element ? event.target.closest("button") : null;
       if (button && button.closest(panelSelector) && button.textContent.replace(/\s/g, "") === summaryText) {
         finished = true;
         cancel();
       }
     }, true);
-    window.addEventListener("pagehide", cancel);
-    window.addEventListener("pageshow", schedule);
+    subscribe(window, "pagehide", cancel);
+    subscribe(window, "pageshow", schedule);
     if (document.readyState === "complete")
       schedule();
     else
       window.addEventListener("load", schedule, { once: true });
   }
 
-  // CUSTOM[SUMMARY-END] 시작 호출까지 개조 범위이며 댓글 레이아웃 설정과 독립적으로 실행한다.
   startAutoVideoSummary();
 
-  const {
-    isOpenCommentTable,
-    isOpenThemeProgressBar,
-    isOpenSpeedControl,
-    isOpenMarkOrRemoveAd
-  } = StorageUtil.getFunctionState();
-  // CUSTOM[ADGUARD] 전역 passthrough/default 정책 대신 AdGuard의 스크립트 정책을 사용한다.
   const createTrustedScript = (source) => {
     if (typeof ADG_policyApi !== "undefined" && ADG_policyApi.isSupported) {
       return ADG_policyApi.createScript(source);
@@ -5418,17 +5871,14 @@
         observer.observe(document, { childList: true });
       });
     }
-    const sourceURL = "debug://tabview-youtube/tabview.execution.js";
-    const textContent = `(${executionScript})("${communicationKey}");${"\n\n"}//# sourceURL=${sourceURL}${"\n"}`;
-    // CUSTOM[ADGUARD] 페이지에 전달하는 레이아웃 코드에도 위의 TrustedScript 변환을 적용한다.
+    const textContent = `(${executionScript})("${communicationKey}");`;
     GM_addElement(document.head || document.documentElement, "script", { textContent: createTrustedScript(textContent) });
     let style = document.createElement("style");
-    const sourceURLMainCSS = "debug://tabview-youtube/tabview.main.css";
-    style.textContent = `${styles["main"].trim()}${"\n\n"}/*# sourceURL=${sourceURLMainCSS} */${"\n"}`;
+    style.textContent = styles["main"].trim();
     document.documentElement.appendChild(style);
   })();
   if (isOpenThemeProgressBar) ThemeProgressbar.start();
   if (isOpenMarkOrRemoveAd) MarkOrRemoveAd.run();
-  commonUtil.onPageLoad(() => startPlayerTools(isOpenSpeedControl));
+  mountPlayerTools();
 
 }());

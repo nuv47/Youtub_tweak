@@ -15,7 +15,7 @@ const style = '<style>#movie_player{position:relative;width:800px;height:400px}.
 const toolbox = '#toolBox_extension_codehemu_x';
 const speed = '.SpeedControl_Extension_Btn_X';
 
-async function fixture(t, { home = false, speedEnabled = true, clock = false, watchPlayer = player } = {}) {
+async function fixture(t, { home = false, speedEnabled = true, clock = false, watchPlayer = player, savedSpeed, route, api, optionalControls = false } = {}) {
   const page = await browser.newPage({ acceptDownloads: true });
   if (clock)
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
@@ -26,7 +26,30 @@ async function fixture(t, { home = false, speedEnabled = true, clock = false, wa
   await page.route('**/*', route => route.fulfill({
     contentType: 'text/html', body: `<!doctype html>${style}<body>${home ? '' : watchPlayer}</body>`
   }));
-  await page.addInitScript(enabled => {
+  await page.addInitScript(({enabled, savedSpeed, api, optionalControls}) => {
+    window.speedWrites = [];
+    window.gmSpeedWrites = [];
+    window.apiWrites = [];
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'playbackRate');
+    Object.defineProperty(HTMLMediaElement.prototype, 'playbackRate', {
+      ...descriptor,
+      set(value) {
+        speedWrites.push([this.id, value]);
+        if (api !== 'clamp') descriptor.set.call(this, value);
+      }
+    });
+    if (api && api !== 'clamp') {
+      document.addEventListener('DOMContentLoaded', () => {
+        const player = document.querySelector('#movie_player');
+        player.nativeRate = 1;
+        player.getPlaybackRate = () => player.nativeRate;
+        player.getAvailablePlaybackRates = () => {
+          if (api === 'error') throw Error('unavailable');
+          return [1, 1.5, 2];
+        };
+        player.setPlaybackRate = value => { apiWrites.push(value); player.nativeRate = value; };
+      }, {once: true});
+    }
     window.intervals = [];
     const interval = window.setInterval;
     window.setInterval = (fn, delay, ...args) => {
@@ -36,12 +59,15 @@ async function fixture(t, { home = false, speedEnabled = true, clock = false, wa
     window.GM_registerMenuCommand = () => {};
     window.GM_getValue = (key, fallback) => {
       if (key === 'yt/functionState_01') return { isOpenCommentTable: false, isOpenSpeedControl: enabled };
-      if (key === 'yt/framegenAuto') return { enabled: false };
-      if (key === 'yt/blockHomeMiniplayer') return false;
+      if (key === 'yt/framegenAuto') return { enabled: optionalControls, delaySeconds: 0 };
+      if (key === 'yt/blockHomeMiniplayer') return optionalControls;
       const saved = localStorage.getItem(key);
-      return saved === null ? fallback : JSON.parse(saved);
+      return saved === null ? (key === 'yt/videoPlaySpeed' && savedSpeed !== undefined ? savedSpeed : fallback) : JSON.parse(saved);
     };
-    window.GM_setValue = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+    window.GM_setValue = (key, value) => {
+      if (key === 'yt/videoPlaySpeed') gmSpeedWrites.push(value);
+      localStorage.setItem(key, JSON.stringify(value));
+    };
     window.GM_addStyle = css => {
       const style = document.createElement('style');
       style.textContent = css;
@@ -49,9 +75,9 @@ async function fixture(t, { home = false, speedEnabled = true, clock = false, wa
       if (document.documentElement) add();
       else document.addEventListener('DOMContentLoaded', add, { once: true });
     };
-  }, speedEnabled);
+  }, {enabled: speedEnabled, savedSpeed, api, optionalControls});
   await page.addInitScript({ path: userscript });
-  await page.goto('https://www.youtube.com/' + (home ? '' : 'watch?v=fixture'));
+  await page.goto('https://www.youtube.com/' + (route ?? (home ? '' : 'watch?v=fixture')));
   if (clock)
     await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
   return page;
@@ -500,4 +526,523 @@ test('screenshot downloads a PNG and releases its Blob URL', async t => {
   await page.waitForFunction(() => window.urls.revoked.length === 1);
   const urls = await page.evaluate(() => window.urls);
   assert.deepEqual(urls.revoked, urls.created);
+});
+
+// Three seconds of locally generated 16x16 VP8 video.
+const finiteVideo = 'data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAJdEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggElTbuMU6uEHFO7a1OsggJH7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjIuMTIuMTAzV0GNTGF2ZjYyLjEyLjEwM0SJiECncAAAAAAAFlSua8iuAQAAAAAAAD/XgQFzxYhCMq8PnjkshpyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhB3NZQDgkLCBELqBEJqBAlWwhFW5gQESVMNn/HNzoGPAgGfImkWjh0VOQ09ERVJEh41MYXZmNjIuMTIuMTAzc3PWY8CLY8WIQjKvD545LIZnyKFFo4dFTkNPREVSRIeUTGF2YzYyLjI4LjEwMyBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAzLjAwMDAwMDAwMAAfQ7Z1QJvngQCjo4EAAIAQAgCdASoQABAAAEcIhYWIhYSIAgIADA1gAP7/q1CAo5WBAfQAsQEABRCsABgAGFgv9AAIAACjlYED6ACxAQAFEKwAGAAYWC/0AAgAAKOVgQXcALEBAAUQrAAYABhYL/QACAAAo5WBB9AAsQEABRCsABgAGFgv9AAIAACjlYEJxACxAQAFEKwAGAAYWC/0AAgAABxTu2uRu4+zgQC3iveBAfGCAabwgQM=';
+
+for (const theater of [false, true]) {
+  test('saved speed precedes first playing and restores two late resets, theater=' + theater, async t => {
+    const watchPlayer = theater ? player.replace('video-id=', 'theater full-bleed-player video-id=')
+      .replace('player-container-outer', 'player-full-bleed-container') : player;
+    const page = await fixture(t, { watchPlayer, savedSpeed: 1.5 });
+    const first = await page.locator('video').evaluate(async (v, src) => {
+      v.src = src;
+      const started = new Promise(resolve => v.addEventListener('playing', () =>
+        resolve([v.playbackRate, Number.isFinite(v.duration), v.videoWidth]), {once: true}));
+      await v.play();
+      return started;
+    }, finiteVideo);
+    assert.deepEqual(first, [1.5, true, 16]);
+    for (const delay of [0, 250]) {
+      await page.waitForTimeout(delay);
+      await page.locator('video').evaluate(v => { v.playbackRate = 1; });
+      await page.waitForFunction(() => document.querySelector('video').playbackRate === 1.5);
+    }
+    assert.equal(await page.locator(speed).innerText(), '1.5×');
+    assert.equal(await page.locator('.SpeedControl_Extension_Speed-Option-Item-Active').getAttribute('data-speed'), '1.5');
+    assert.ok(await page.locator('video').evaluate(v => v.currentTime > 0));
+    await page.locator('video').evaluate(v => { v.playbackRate = 1; });
+    await page.waitForFunction(() => document.querySelector('.SpeedControl_Extension_Btn_X').textContent === '1×');
+    assert.deepEqual(await page.evaluate(() => gmSpeedWrites), []);
+  });
+}
+
+test('autoplay reuses controls and initializes an already-ready replacement before controls return', async t => {
+  const page = await fixture(t, { savedSpeed: 1.5 });
+  const state = await page.evaluate(() => {
+    const owner = document.querySelector('ytd-watch-flexy');
+    const v = owner.querySelector('video');
+    const controls = owner.querySelector('.ytp-right-controls');
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.pushState({}, '', '/watch?v=B');
+    v.playbackRate = 1;
+    owner.setAttribute('video-id', 'B');
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+    const reuse = v.playbackRate;
+    const fresh = document.createElement('video');
+    fresh.dispatchEvent(new Event('loadedmetadata'));
+    controls.remove();
+    v.replaceWith(fresh);
+    document.dispatchEvent(new Event('yt-page-data-updated'));
+    const beforeControls = fresh.playbackRate;
+    document.querySelector('#movie_player').append(controls);
+    document.dispatchEvent(new Event('yt-player-updated'));
+    return [reuse, beforeControls, document.querySelectorAll('.SpeedControl_Extension_Btn_X').length, gmSpeedWrites];
+  });
+  assert.deepEqual(state, [1.5, 1.5, 1, []]);
+});
+
+test('ad transitions exclude same and replacement media until both ad flags clear', async t => {
+  const page = await fixture(t, { savedSpeed: 1.5 });
+  for (const replace of [false, true]) {
+    await page.evaluate(replace => {
+      const host = document.querySelector('#movie_player');
+      host.classList.add('ad-interrupting', 'ad-showing');
+      let v = host.querySelector('video');
+      if (replace) { const fresh = document.createElement('video'); v.replaceWith(fresh); v = fresh; }
+      v.playbackRate = 1;
+      speedWrites.length = 0;
+      for (const type of ['loadedmetadata', 'play', 'playing', 'ratechange']) v.dispatchEvent(new Event(type));
+      document.dispatchEvent(new Event('yt-player-updated'));
+      host.classList.remove('ad-showing');
+    }, replace);
+    await page.locator(speed).hover();
+    await page.locator('[data-speed="2.0"]').click();
+    assert.deepEqual(await page.evaluate(() => [speedWrites, gmSpeedWrites]), [[], []]);
+    await page.locator('#movie_player').evaluate(host => host.classList.remove('ad-interrupting'));
+    await page.waitForFunction(() => document.querySelector('video').playbackRate === 1.5);
+  }
+  await page.evaluate(() => {
+    const host = document.querySelector('#movie_player');
+    host.classList.add('ad-showing');
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.pushState({}, '', '/shorts/next');
+    host.classList.remove('ad-showing');
+    host.querySelector('video').playbackRate = 1;
+    speedWrites.length = 0;
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+    host.querySelector('video').dispatchEvent(new Event('playing'));
+  });
+  assert.deepEqual(await page.evaluate(() => [speedWrites, gmSpeedWrites]), [[], []]);
+});
+
+test('native support, custom rates, throwing API and invalid storage respect actual media', async t => {
+  for (const [savedSpeed, api, expected, calls] of [[1.5, 'native', 1.5, [1.5]], [3, 'native', 3, []],
+      [1.5, 'error', 1.5, []], [1.25, undefined, 1.25, []], [99, 'native', 1, []]]) {
+    const page = await fixture(t, { savedSpeed, api });
+    assert.deepEqual(await page.evaluate(() => [document.querySelector('video').playbackRate, apiWrites, gmSpeedWrites]),
+      [expected, calls, []]);
+    assert.equal(await page.locator(speed).innerText(), expected + '×');
+  }
+});
+
+test('trusted native and script selections survive timestamp navigation and rebuffering', async t => {
+  const page = await fixture(t, { savedSpeed: 1.5 });
+  await page.evaluate(() => {
+    const host = document.querySelector('#movie_player');
+    host.insertAdjacentHTML('beforeend', '<div class="ytp-settings-menu"><div class="ytp-panel-menu ytp-playbackrate-menu"><button role="menuitemradio">Normal</button></div></div>');
+    host.querySelector('[role=menuitemradio]').onclick = () => { host.querySelector('video').playbackRate = 1; };
+    document.addEventListener('keydown', e => { if (e.key === '>') host.querySelector('video').playbackRate = 1.25; });
+    host.querySelector('video').dispatchEvent(new Event('playing'));
+  });
+  await page.getByRole('menuitemradio').click();
+  await page.waitForFunction(() => document.querySelector('.SpeedControl_Extension_Btn_X').textContent === '1×');
+  await page.keyboard.press('>');
+  await page.waitForFunction(() => document.querySelector('.SpeedControl_Extension_Btn_X').textContent === '1.25×');
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.replaceState({}, '', '/watch?v=fixture&t=3');
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+    const v = document.querySelector('video');
+    for (const type of ['pause','canplay','play','playing']) v.dispatchEvent(new Event(type));
+  });
+  assert.deepEqual(await page.evaluate(() => [document.querySelector('video').playbackRate, gmSpeedWrites]), [1.25, []]);
+  for (const [option, value] of [['2.0', 2], ['1.0', 1]]) {
+    await page.locator(speed).hover();
+    await page.locator('[data-speed="' + option + '"]').click();
+    const count = await page.evaluate(() => speedWrites.length);
+    await page.locator('video').evaluate(v => {
+      for (let i = 0; i < 5; i++) v.dispatchEvent(new Event('ratechange'));
+    });
+    assert.equal(await page.evaluate(() => speedWrites.length), count);
+    assert.equal(await page.locator(speed).innerText(), value + '×');
+  }
+  assert.deepEqual(await page.evaluate(() => gmSpeedWrites), [2, 1]);
+});
+
+test('speed writes exclude previews, cached players, miniplayer, Shorts and disabled settings', async t => {
+  for (const opts of [{route: ''}, {route: 'shorts/fixture'}, {speedEnabled: false},
+    {watchPlayer: '<ytd-video-preview>' + player + '</ytd-video-preview>'},
+    {watchPlayer: '<ytd-miniplayer>' + player + '</ytd-miniplayer>'}, {watchPlayer: player.replace('video-id=', 'hidden video-id=')},
+    {watchPlayer: player.replace('video-id=', 'style="display:none" video-id=')},
+    {watchPlayer: player.replace('<video muted>', '<video style="visibility:hidden" muted>')},
+    {watchPlayer: player.replace('html5-video-player', 'html5-video-player ytp-player-minimized')}]) {
+    const page = await fixture(t, { savedSpeed: 1.5, ...opts });
+    await page.locator('video').evaluate(v => {
+      for (const type of ['loadedmetadata','play','playing','ratechange']) v.dispatchEvent(new Event(type));
+    });
+    assert.deepEqual(await page.evaluate(() => [speedWrites, gmSpeedWrites]), [[], []]);
+  }
+  for (const route of ['live/fixture','clip/fixture']) {
+    const page = await fixture(t, { route, watchPlayer: player.replace('id="movie_player"', ''), savedSpeed: 1.5 });
+    assert.equal(await page.locator('video').evaluate(v => v.playbackRate), 1.5);
+  }
+  const page = await fixture(t, { route: 'live/fixture', api: 'clamp', savedSpeed: 1.5 });
+  assert.ok(await page.locator('video').evaluate(v => {
+    for (let i = 0; i < 40; i++) for (const type of ['playing','ratechange']) v.dispatchEvent(new Event(type));
+    return v.playbackRate === 1 && speedWrites.length >= 1 && speedWrites.length <= 3 && !gmSpeedWrites.length;
+  }));
+  assert.equal(await page.locator(speed).innerText(), '1×');
+});
+
+test('startup rate protection expires without polling and stays closed on later playing events', async t => {
+  const page = await fixture(t, { savedSpeed: 1.5, clock: true });
+  await page.locator('video').evaluate(v => v.dispatchEvent(new Event('playing')));
+  await page.clock.runFor(1500);
+  await page.locator('video').evaluate(v => {
+    v.playbackRate = 1;
+    for (const e of ['ratechange', 'canplay', 'play', 'playing']) v.dispatchEvent(new Event(e));
+    document.dispatchEvent(new Event('yt-player-updated'));
+  });
+  assert.deepEqual(await page.evaluate(() => [document.querySelector('video').playbackRate,
+    document.querySelector('.SpeedControl_Extension_Btn_X').textContent, gmSpeedWrites]), [1, '1×', []]);
+});
+
+test('late owner identity and late controls restore the new video without revisiting the cached one', async t => {
+  const page = await fixture(t, { savedSpeed: 1.5 });
+  await page.evaluate(html => {
+    const old = document.querySelector('video');
+    old.id = 'old';
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.pushState({}, '', '/watch?v=B');
+    document.body.insertAdjacentHTML('beforeend', html.replace('video-id="fixture"', 'video-id=""')
+      .replace('<video muted>', '<video id="new" muted>').replace('ytp-right-controls', 'pending-controls'));
+    speedWrites.length = 0;
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+    old.dispatchEvent(new Event('playing'));
+    document.querySelector('#new').dispatchEvent(new Event('playing'));
+  }, player);
+  assert.deepEqual(await page.evaluate(() => speedWrites), []);
+  await page.locator('ytd-watch-flexy').last().evaluate(el => el.setAttribute('video-id', 'B'));
+  await page.waitForFunction(() => document.querySelector('#new').playbackRate === 1.5);
+  await page.locator('.pending-controls').evaluate(el => el.className = 'ytp-right-controls');
+  await page.locator('ytd-watch-flexy').last().locator(speed).waitFor();
+  assert.deepEqual(await page.evaluate(() => [speedWrites, gmSpeedWrites]), [[['new', 1.5]], []]);
+});
+
+test('an optional Framegen control appearing after playback starts is handled once', async t => {
+  const page = await fixture(t, { optionalControls: true });
+  await playTestVideo(page);
+  await page.evaluate(() => {
+    window.framegenClicks = 0;
+    const root = document.createElement('div');
+    root.className = 'fc-controls-root';
+    root.innerHTML = '<button disabled aria-label="Toggle Framegen" aria-pressed="false" class="fc-side">FG</button>';
+    root.firstChild.onclick = () => framegenClicks++;
+    document.querySelector('#movie_player').append(root);
+  });
+  await page.locator('.fc-side').evaluate(el => { el.disabled = false; });
+  await page.waitForFunction(() => framegenClicks === 1, undefined, {timeout: 3000});
+  await page.locator('video').evaluate(v => v.dispatchEvent(new Event('playing')));
+  assert.equal(await page.evaluate(() => framegenClicks), 1);
+});
+
+test('home discovers a late minimized player and closes it when the button arrives', async t => {
+  const page = await fixture(t, { home: true, optionalControls: true });
+  await page.evaluate(() => {
+    window.closedMini = 0;
+    const p = document.createElement('div');
+    p.id = 'movie_player';
+    p.className = 'ytp-player-minimized';
+    document.body.append(p);
+  });
+  await page.locator('#movie_player').evaluate(p => {
+    const button = document.createElement('button');
+    button.className = 'ytp-miniplayer-close-button';
+    button.onclick = () => closedMini++;
+    p.append(button);
+  });
+  await page.waitForFunction(() => closedMini === 1, undefined, {timeout: 3000});
+});
+
+test('document-start autoplay has saved speed on the first playing before DOMContentLoaded', async t => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.route('**/gate.js', async route => {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    await route.fulfill({contentType: 'application/javascript', body: ''});
+  });
+  await page.route('**/watch?*', route => route.fulfill({contentType: 'text/html',
+    body: '<!doctype html><head><script defer src="/gate.js"></script></head><body>' +
+      player.replace('<video muted>', '<video muted autoplay src="' + finiteVideo + '">') + '</body>'}));
+  await page.addInitScript(() => {
+    window.GM_getValue = (key, fallback) => key === 'yt/videoPlaySpeed' ? 1.5 :
+      key === 'yt/functionState_01' ? {isOpenCommentTable: false} : fallback;
+    window.GM_registerMenuCommand = window.GM_addStyle = () => {};
+    let loaded = false;
+    document.addEventListener('DOMContentLoaded', () => { loaded = true; });
+    document.addEventListener('playing', event => {
+      window.firstPlaying = [loaded, event.target.playbackRate, event.target.videoWidth,
+        !!document.querySelector('.SpeedControl_Extension_Btn_X')];
+    }, {capture: true, once: true});
+  });
+  await page.addInitScript({path: userscript});
+  await page.goto('https://www.youtube.com/watch?v=fixture');
+  assert.deepEqual(await page.evaluate(() => firstPlaying), [false, 1.5, 16, false]);
+  assert.equal(await page.locator(speed).count(), 1);
+});
+
+for (const route of ['live/B', 'clip/clipID']) {
+  test('multiple rendered players require owner evidence on ' + route, async t => {
+    const watchPlayer = ['A', 'B'].map(id => player.replace('video-id="fixture"', 'video-id="' + id + '"')).join('');
+    const page = await fixture(t, {watchPlayer, route, savedSpeed: 1.5});
+    const rates = () => page.locator('video').evaluateAll(items => items.map(v => v.playbackRate));
+    if (route.startsWith('clip')) {
+      assert.deepEqual(await rates(), [1, 1]);
+      await page.locator('ytd-watch-flexy').last().evaluate(owner => {
+        owner.classList.add('iron-selected');
+        document.dispatchEvent(new Event('yt-player-updated'));
+      });
+    }
+    assert.deepEqual(await rates(), [1, 1.5]);
+  });
+}
+
+test('nested inline preview and nested player leave speed to the main media', async t => {
+  const watchPlayer = player.replace('<video muted>', '<ytd-inline-preview-player-renderer><video></video></ytd-inline-preview-player-renderer>' +
+    '<div class="html5-video-player"><video></video></div><video muted>');
+  const page = await fixture(t, {watchPlayer, savedSpeed: 1.5});
+  assert.deepEqual(await page.locator('video').evaluateAll(items => items.map(v => v.playbackRate)), [1, 1, 1.5]);
+});
+
+for (const gesture of ['pointer', 'key']) {
+  test('temporary native 2x during a ' + gesture + ' hold survives readiness events', async t => {
+    const page = await fixture(t, {savedSpeed: 1.5});
+    const video = page.locator('video');
+    await video.evaluate(v => v.dispatchEvent(new Event('playing')));
+    if (gesture === 'pointer') { await video.hover(); await page.mouse.down(); }
+    else await page.keyboard.down('ArrowRight');
+    const held = await video.evaluate(v => {
+      v.playbackRate = 2;
+      v.dispatchEvent(new Event('ratechange'));
+      document.dispatchEvent(new Event('yt-player-updated'));
+      return [v.playbackRate, gmSpeedWrites];
+    });
+    assert.deepEqual(held, [2, []]);
+    if (gesture === 'pointer') await page.mouse.up();
+    else await page.keyboard.up('ArrowRight');
+    await video.evaluate(v => { v.playbackRate = 1.5; });
+    assert.deepEqual(await page.evaluate(() => gmSpeedWrites), []);
+  });
+}
+
+test('localized native radio selection is accepted on its immediate rate change', async t => {
+  const page = await fixture(t, {savedSpeed: 1.5});
+  await page.locator('#movie_player').evaluate(host => {
+    host.insertAdjacentHTML('beforeend', '<div class="ytp-settings-menu"><div class="ytp-panel-menu ytp-playbackrate-menu"><button role="menuitemradio">Standard</button></div></div>');
+    host.querySelector('[role=menuitemradio]').onclick = () => { host.querySelector('video').playbackRate = 1; };
+  });
+  await page.getByRole('menuitemradio').click();
+  await page.waitForFunction(() => document.querySelector('.SpeedControl_Extension_Btn_X').textContent === '1×');
+  assert.deepEqual(await page.locator('video').evaluate(v => [v.playbackRate, gmSpeedWrites]), [1, []]);
+});
+
+test('standalone native keyboard speed choice survives timestamp navigation', async t => {
+  const page = await fixture(t, {savedSpeed: 1.5});
+  await page.evaluate(() => document.addEventListener('keydown', e => {
+    if (e.key === '>') document.querySelector('video').playbackRate = 1.75;
+  }));
+  await page.keyboard.press('>');
+  await page.waitForFunction(() => document.querySelector('.SpeedControl_Extension_Btn_X').textContent === '1.75×');
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.replaceState({}, '', '/watch?v=fixture&t=4');
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  });
+  assert.deepEqual(await page.locator('video').evaluate(v => [v.playbackRate, gmSpeedWrites]), [1.75, []]);
+});
+
+test('timestamp navigation preserves expired protection on the current media', async t => {
+  const page = await fixture(t, {savedSpeed: 1.5, clock: true});
+  await page.locator('video').evaluate(v => v.dispatchEvent(new Event('playing')));
+  await page.clock.runFor(1500);
+  assert.deepEqual(await page.locator('video').evaluate(v => {
+    v.playbackRate = 2;
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.replaceState({}, '', '/watch?v=fixture&t=42');
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+    for (const type of ['ratechange', 'canplay', 'playing']) v.dispatchEvent(new Event(type));
+    return [v.playbackRate, gmSpeedWrites];
+  }), [2, []]);
+});
+
+for (const manual of [false, true]) {
+  test('silent ready video replacement at ad exit preserves ' + (manual ? 'manual' : 'saved') + ' speed', async t => {
+    const page = await fixture(t, {savedSpeed: 1.5});
+    if (manual) {
+      await page.evaluate(() => document.addEventListener('keydown', e => {
+        if (e.key === '>') document.querySelector('video').playbackRate = 1.75;
+      }));
+      await page.keyboard.press('>');
+      await page.waitForFunction(() => document.querySelector('.SpeedControl_Extension_Btn_X').textContent === '1.75×');
+    }
+    await page.locator('#movie_player').evaluate(host => host.classList.add('ad-showing'));
+    const ready = await page.locator('#movie_player').evaluate(async (host, src) => {
+      const next = document.createElement('video');
+      const metadata = new Promise(resolve => next.addEventListener('loadedmetadata', resolve, {once: true}));
+      next.src = src;
+      await metadata;
+      host.querySelector('video').replaceWith(next);
+      const before = [next.readyState, next.playbackRate];
+      host.classList.remove('ad-showing');
+      return before;
+    }, finiteVideo);
+    assert.ok(ready[0] >= 1);
+    assert.equal(ready[1], 1);
+    assert.deepEqual(await page.locator('video').evaluate(v => [v.playbackRate, gmSpeedWrites]), [manual ? 1.75 : 1.5, []]);
+  });
+}
+
+test('a same-batch ad boundary reinitializes an expired media window', async t => {
+  const page = await fixture(t, {savedSpeed: 1.5, clock: true});
+  await page.locator('video').evaluate(v => v.dispatchEvent(new Event('playing')));
+  await page.clock.runFor(1500);
+  await page.locator('#movie_player').evaluate(host => {
+    host.classList.add('ad-interrupting');
+    host.querySelector('video').playbackRate = 1;
+    host.classList.remove('ad-interrupting');
+  });
+  assert.equal(await page.locator('video').evaluate(v => v.playbackRate), 1.5);
+});
+
+test('late native readiness synchronizes an unchanged setter once', async t => {
+  const page = await fixture(t, {savedSpeed: 1.5, api: 'error'});
+  assert.deepEqual(await page.evaluate(() => apiWrites), []);
+  assert.deepEqual(await page.locator('#movie_player').evaluate(host => {
+    host.getAvailablePlaybackRates = () => [1, 1.5];
+    for (let i = 0; i < 3; i++) document.dispatchEvent(new Event('yt-player-updated'));
+    return [host.getPlaybackRate(), host.querySelector('video').playbackRate, apiWrites];
+  }), [1.5, 1.5, [1.5]]);
+});
+
+test('playing can mount controls after discovery expires', async t => {
+  const page = await fixture(t, {clock: true, watchPlayer: player.replace('ytp-right-controls', 'pending-controls')});
+  await page.clock.runFor(12000);
+  await page.locator('.pending-controls').evaluate(el => {
+    el.className = 'ytp-right-controls';
+    document.querySelector('video').dispatchEvent(new Event('playing'));
+  });
+  assert.equal(await page.locator(speed).count(), 1);
+});
+
+test('persisted pageshow resumes speed checks with the same expired window and toolbar', async t => {
+  const page = await fixture(t, {savedSpeed: 1.5, clock: true});
+  await page.locator('video').evaluate(v => v.dispatchEvent(new Event('playing')));
+  await page.clock.runFor(1500);
+  const result = await page.locator('video').evaluate(v => {
+    const button = document.querySelector('.SpeedControl_Extension_Btn_X');
+    window.dispatchEvent(new PageTransitionEvent('pagehide', {persisted: true}));
+    v.playbackRate = 2;
+    v.dispatchEvent(new Event('playing'));
+    const away = v.playbackRate;
+    window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}));
+    return [away, v.playbackRate, button === document.querySelector('.SpeedControl_Extension_Btn_X'), button.textContent, gmSpeedWrites];
+  });
+  assert.deepEqual(result, [2, 2, true, '2×', []]);
+});
+
+test('clip selection moves before player notification and the stale media event cannot write back', async t => {
+  const watchPlayer = ['A', 'B'].map(id => player.replace('video-id="fixture"', (id === 'A' ? 'class="iron-selected" ' : '') + 'video-id="' + id + '"')
+    .replace('<video muted>', '<video muted id="' + id + '">')).join('');
+  const page = await fixture(t, {route: 'clip/C', watchPlayer, savedSpeed: 1.5});
+  assert.deepEqual(await page.evaluate(() => speedWrites), [['A', 1.5]]);
+  const result = await page.evaluate(() => {
+    const [a, b] = document.querySelectorAll('ytd-watch-flexy');
+    a.classList.remove('iron-selected');
+    b.classList.add('iron-selected');
+    const old = a.querySelector('video');
+    old.playbackRate = 1;
+    speedWrites.length = 0;
+    old.dispatchEvent(new Event('ratechange'));
+    const staleRate = old.playbackRate;
+    document.dispatchEvent(new Event('yt-player-updated'));
+    return [staleRate, old.playbackRate, b.querySelector('video').playbackRate, speedWrites, gmSpeedWrites];
+  });
+  assert.deepEqual(result, [1, 1, 1.5, [['B', 1.5]], []]);
+});
+
+test('quality selection preserves saved speed through an ad while Standard in a speed panel selects 1x', async t => {
+  const page = await fixture(t, {savedSpeed: 1.5, clock: true});
+  const host = page.locator('#movie_player');
+  await host.evaluate(h => {
+    h.insertAdjacentHTML('beforeend', '<div class="ytp-settings-menu"><div class="ytp-panel-menu">' +
+      '<button role="menuitemradio">720p</button><button role="menuitemradio">1080p</button><button role="menuitemradio">Auto</button></div></div>');
+    const video = h.querySelector('video');
+    h.querySelector('.ytp-panel-menu').addEventListener('click', event => {
+      if (event.target.getAttribute('role') !== 'menuitemradio') return;
+      video.playbackRate = 1;
+      video.dispatchEvent(new Event('ratechange'));
+    });
+    video.dispatchEvent(new Event('playing'));
+  });
+  await page.getByRole('menuitemradio', {name:'720p'}).click();
+  assert.equal(await host.locator('video').evaluate(v => v.playbackRate), 1.5);
+  const adBreak = async () => {
+    await host.evaluate(h => h.classList.add('ad-showing'));
+    await host.evaluate(h => {
+      h.querySelector('video').playbackRate = 2;
+      h.classList.remove('ad-showing');
+    });
+  };
+  await adBreak();
+  assert.equal(await host.locator('video').evaluate(v => v.playbackRate), 1.5);
+  const panel = host.locator('.ytp-panel-menu');
+  await panel.evaluate(el => {
+    el.innerHTML = '<input type="range" min="0" max="1" step="0.01" value="0.5">';
+    el.firstChild.oninput = () => { document.querySelector('video').playbackRate = 1; };
+  });
+  await panel.locator('input').focus();
+  await page.keyboard.press('ArrowUp');
+  await page.waitForFunction(() => document.querySelector('video').playbackRate === 1.5);
+  await panel.evaluate(el => {
+    el.innerHTML = '<input type="range" min="0.25" max="4" step="0.25" value="1.5">';
+    el.firstChild.oninput = event => { document.querySelector('video').playbackRate = Number(event.target.value); };
+  });
+  await panel.locator('input').focus();
+  await page.keyboard.press('ArrowUp');
+  await page.waitForFunction(() => document.querySelector('.SpeedControl_Extension_Btn_X').textContent === '1.75×');
+  await adBreak();
+  assert.equal(await host.locator('video').evaluate(v => v.playbackRate), 1.75);
+  const slider = panel.locator('input');
+  await slider.click({position: {x: 110, y: 6}});
+  const chosen = Number(await slider.inputValue());
+  assert.notEqual(chosen, 1.75);
+  await page.waitForFunction(rate => document.querySelector('.SpeedControl_Extension_Btn_X').textContent === rate + '×', chosen);
+  await adBreak();
+  assert.equal(await host.locator('video').evaluate(v => v.playbackRate), chosen);
+  await host.locator('.ytp-panel-menu').evaluate(panel => {
+    panel.replaceChildren(...['0.5', 'Standard', '1.5', '2'].map(label => {
+      const option = document.createElement('button');
+      option.setAttribute('role', 'menuitemradio');
+      option.textContent = label;
+      return option;
+    }));
+  });
+  await page.getByRole('menuitemradio', {name:'Standard'}).click();
+  assert.equal(await host.locator('video').evaluate(v => v.playbackRate), 1);
+  await adBreak();
+  assert.deepEqual(await host.locator('video').evaluate(v => [v.playbackRate, gmSpeedWrites]), [1, []]);
+});
+
+test('reused player reveals controls for a new content ID and retains idle state on timestamp changes', async t => {
+  const page = await fixture(t, {clock:true});
+  const host = page.locator('#movie_player');
+  const hidden = () => host.evaluate(h => h.hasAttribute('data-youtub-controls-hidden'));
+  const navigate = (url, id) => page.evaluate(([url,id]) => {
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.replaceState({}, '', url);
+    document.querySelector('ytd-watch-flexy').setAttribute('video-id', id);
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  }, [url,id]);
+  await page.clock.runFor(1001);
+  assert.equal(await hidden(), true);
+  await navigate('/watch?v=fixture&t=30', 'fixture');
+  assert.equal(await hidden(), true);
+  await navigate('/watch?v=next', 'next');
+  assert.equal(await hidden(), false);
+  await page.clock.runFor(999);
+  assert.equal(await hidden(), false);
+  await page.clock.runFor(1);
+  assert.equal(await hidden(), true);
 });
