@@ -221,6 +221,42 @@ test('Framegen replaces a disabled root and clicks the new active control once',
   assert.equal(await page.evaluate(() => clicks), 1);
 });
 
+test('Framegen starts its delay when the playing watch page gains its video ID', async t => {
+  const page = await fixture(t, watch('<div class="fc-controls-root"><button class="fc-side" aria-label="Toggle Framegen" aria-pressed="false">FG</button></div>')
+    .replace('video-id="first"', 'video-id=""'));
+  await page.locator('button').evaluate(button => {
+    window.clicks = 0;
+    button.onclick = () => clicks++;
+  });
+  await page.addScriptTag({path: userscript});
+  await page.clock.runFor(5000);
+  await page.locator('ytd-watch-flexy').evaluate(owner => owner.setAttribute('video-id', 'first'));
+  await page.clock.runFor(2999);
+  assert.equal(await page.evaluate(() => clicks), 0);
+  await page.clock.runFor(1);
+  assert.equal(await page.evaluate(() => clicks), 1);
+});
+
+test('Shorts waits a full playback delay after an ad interrupts Framegen startup', async t => {
+  const page = await fixture(t, watch('<div class="fc-controls-root"><button class="fc-side" aria-label="Toggle Framegen" aria-pressed="false">FG</button></div>'), '/shorts/first');
+  await page.locator('button').evaluate(button => {
+    window.clicks = 0;
+    button.onclick = () => clicks++;
+  });
+  await page.addScriptTag({ path: userscript });
+  await page.clock.runFor(2000);
+  await page.locator('#movie_player').evaluate(host => host.classList.add('ad-showing'));
+  await page.clock.runFor(1100);
+  await page.locator('#movie_player').evaluate(host => {
+    host.classList.remove('ad-showing');
+    host.querySelector('video').dispatchEvent(new Event('playing'));
+  });
+  await page.clock.runFor(2999);
+  assert.equal(await page.evaluate(() => clicks), 0);
+  await page.clock.runFor(1);
+  assert.equal(await page.evaluate(() => clicks), 1);
+});
+
 test('Summary detects unhide on the ancestor of watch metadata', async t => {
   const page = await fixture(t, '<meta charset="utf-8">' + watch('<div id="primary" hidden><ytd-watch-metadata><button aria-label="질문하기">Ask</button></ytd-watch-metadata></div>'));
   await page.locator('#primary button').evaluate(button => {

@@ -1,0 +1,87 @@
+html[data-youtub-ambient-off] ytd-watch-flexy #cinematics,
+html[data-youtub-block-home-miniplayer] :is(ytd-miniplayer, #movie_player.ytp-player-minimized) {
+  display: none !important;
+}
+
+[data-youtub-controls-hidden] :is(.ytp-chrome-top, .ytp-chrome-bottom, .ytp-gradient-top, .ytp-gradient-bottom) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+
+.youtub-playback-feedback, #youtube-extension-text-box {
+  position: absolute !important;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  color: white;
+  opacity: 0;
+  pointer-events: none !important;
+}
+.youtub-playback-feedback {
+  width: var(--feedback-size);
+  height: var(--feedback-size);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 50%);
+}
+.youtub-playback-feedback svg { width: 60%; height: 60%; pointer-events: none !important; }
+#youtube-extension-text-box { font: bold 30px system-ui; }
+
+#toolBox_extension_codehemu_x, .SpeedControl_Extension_Btn_X {
+  display: inline-flex !important;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  width: 48px !important;
+  padding: 0;
+  border: none;
+  background: none;
+  color: white;
+  cursor: pointer;
+  float: left;
+}
+.SpeedControl_Extension_Btn_X { width: 4em !important; font: bold 14px system-ui !important; }
+#toolBox_extension_codehemu_x svg { width: 22px; height: 22px; }
+.youtub-panel {
+  position: absolute;
+  left: var(--button-x);
+  top: var(--button-y);
+  transform: translate(-50%, -100%);
+  background: rgb(0 0 0 / 75%);
+  color: white;
+  border-radius: 8px;
+  z-index: 1000;
+  padding: 10px;
+  max-height: 85%;
+  overflow-y: auto;
+}
+.youtub-panel[hidden] { display: none !important; }
+.youtub-panel button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  min-height: 25px;
+  min-width: 25px;
+  width: 100%;
+  padding: 2px;
+  font: bold 12px system-ui;
+  background: none;
+  color: white;
+  border: none;
+  border-radius: 5px;
+}
+.toolbox_extension_tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.toolbox_extension_tools button { background: #f4f4f4; color: black; }
+.toolbox_extension_tools svg { width: 20px; height: 20px; }
+.toolbox_extension_tools button[aria-pressed=true] { background: #ffc5c5; }
+.SpeedControl_Extension_Speed-Options [aria-pressed=true] { color: #ff9393; text-decoration: underline; }
+:is(.youtub-panel button, #toolBox_extension_codehemu_x, .SpeedControl_Extension_Btn_X):focus-visible {
+  outline: 2px solid white !important;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .youtub-panel button:hover, .SpeedControl_Extension_Btn_X:hover { color: #f44; }
+}

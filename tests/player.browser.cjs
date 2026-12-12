@@ -583,6 +583,65 @@ test('autoplay reuses controls and initializes an already-ready replacement befo
   assert.deepEqual(state, [1.5, 1.5, 1, []]);
 });
 
+test('reused controls follow a silent media replacement after autoplay and its late reset', async t => {
+  const page = await fixture(t, { savedSpeed: 1.5, clock: true });
+  await page.clock.runFor(1500);
+  const result = await page.evaluate(async () => {
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.pushState(null, '', '/watch?v=second');
+    const owner = document.querySelector('ytd-watch-flexy');
+    owner.setAttribute('video-id', 'second');
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+    await Promise.resolve();
+    const video = document.createElement('video');
+    owner.querySelector('video').replaceWith(video);
+    await Promise.resolve();
+    const initial = video.playbackRate;
+    video.playbackRate = 1;
+    video.dispatchEvent(new Event('ratechange'));
+    return [initial, video.playbackRate, gmSpeedWrites];
+  });
+  assert.deepEqual(result, [1.5, 1.5, []]);
+  assert.equal(await page.locator(speed).innerText(), '1.5×');
+});
+
+test('theater restores the toolbox and speed controls when YouTube silently rebuilds the bottom bar', async t => {
+  const page = await fixture(t, { savedSpeed: 1.5 });
+  await page.evaluate(() => {
+    const owner = document.querySelector('ytd-watch-flexy');
+    owner.setAttribute('theater', '');
+    owner.setAttribute('full-bleed-player', '');
+    const container = document.createElement('div');
+    container.id = 'player-full-bleed-container';
+    owner.append(container);
+    container.append(owner.querySelector('#movie_player'));
+  });
+  await page.locator('.ytp-chrome-bottom').evaluate(bar => {
+    const replacement = bar.cloneNode(true);
+    replacement.firstElementChild.replaceChildren();
+    bar.replaceWith(replacement);
+  });
+  assert.equal(await page.locator(toolbox).count(), 1);
+  assert.equal(await page.locator(speed).count(), 1);
+  await page.locator(speed).hover();
+  await page.locator('[data-speed="2.0"]').click();
+  assert.deepEqual(await page.locator('video').evaluate(v => [v.playbackRate, gmSpeedWrites]), [2, [2]]);
+});
+
+test('the label follows actual speed in both directions after startup protection expires', async t => {
+  const page = await fixture(t, { savedSpeed: 1.5, clock: true });
+  await page.locator('video').evaluate(v => v.dispatchEvent(new Event('playing')));
+  await page.clock.runFor(1500);
+  for (const rate of [1, 1.5]) {
+    await page.locator('video').evaluate((v, rate) => {
+      v.playbackRate = rate;
+      v.dispatchEvent(new Event('ratechange'));
+    }, rate);
+    assert.equal(await page.locator(speed).innerText(), rate + '×');
+  }
+  assert.deepEqual(await page.evaluate(() => gmSpeedWrites), []);
+});
+
 test('ad transitions exclude same and replacement media until both ad flags clear', async t => {
   const page = await fixture(t, { savedSpeed: 1.5 });
   for (const replace of [false, true]) {
@@ -738,23 +797,27 @@ test('an optional Framegen control appearing after playback starts is handled on
   assert.equal(await page.evaluate(() => framegenClicks), 1);
 });
 
-test('home discovers a late minimized player and closes it when the button arrives', async t => {
-  const page = await fixture(t, { home: true, optionalControls: true });
-  await page.evaluate(() => {
-    window.closedMini = 0;
-    const p = document.createElement('div');
-    p.id = 'movie_player';
-    p.className = 'ytp-player-minimized';
-    document.body.append(p);
+for (const nested of [false, true]) {
+  const name = 'home discovers a late minimized player and closes it when the button arrives';
+  test(nested ? name + ' inside an existing wrapper' : name, async t => {
+    const page = await fixture(t, { home: true, optionalControls: true });
+    await page.evaluate(nested => {
+      window.closedMini = 0;
+      const p = document.createElement('div');
+      p.id = 'movie_player';
+      p.className = 'ytp-player-minimized';
+      if (nested) p.append(document.createElement('section'));
+      document.body.append(p);
+    }, nested);
+    await page.locator(nested ? '#movie_player section' : '#movie_player').evaluate(p => {
+      const button = document.createElement('button');
+      button.className = 'ytp-miniplayer-close-button';
+      button.onclick = () => closedMini++;
+      p.append(button);
+    });
+    assert.equal(await page.evaluate(() => closedMini), 1);
   });
-  await page.locator('#movie_player').evaluate(p => {
-    const button = document.createElement('button');
-    button.className = 'ytp-miniplayer-close-button';
-    button.onclick = () => closedMini++;
-    p.append(button);
-  });
-  await page.waitForFunction(() => closedMini === 1, undefined, {timeout: 3000});
-});
+}
 
 test('document-start autoplay has saved speed on the first playing before DOMContentLoaded', async t => {
   const page = await browser.newPage();

@@ -1,0 +1,9 @@
+node_modules/
+/SPEC_FOR_FUTURE_AGENTS.md
+/tmp/
+/temp/
+/test-results/
+/playwright-report/
+*.log
+*.tmp
+*.bak
