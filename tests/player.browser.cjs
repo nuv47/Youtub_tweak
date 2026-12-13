@@ -216,10 +216,12 @@ async function playTestVideo(page) {
   });
 }
 
-test('controls hide after one idle second under the pointer and remain available to keyboard focus', async t => {
+test('controls hide after 1.5 idle seconds (50% of YouTube default) and remain available to keyboard focus', async t => {
   const page = await fixture(t, { clock: true });
   await playTestVideo(page);
+  const host = page.locator('#movie_player');
   const controls = page.locator('.ytp-chrome-bottom');
+  const isHidden = () => host.evaluate(el => el.hasAttribute('data-youtub-controls-hidden'));
   await page.evaluate(() => {
     const player = document.querySelector('#movie_player');
     window.originalPlayerParent = player.parentElement;
@@ -234,12 +236,15 @@ test('controls hide after one idle second under the pointer and remain available
     document.querySelector('ytd-watch-flexy').setAttribute('video-id', 'fixture');
     document.querySelector('ytd-watch-flexy').dispatchEvent(new Event('yt-navigate-finish'));
   });
-  await page.clock.runFor(499);
+  await page.clock.runFor(999);
+  assert.equal(await isHidden(), false);
   assert.equal(await controls.evaluate(el => getComputedStyle(el).opacity), '1');
   await page.clock.runFor(1);
-  assert.equal(await controls.evaluate(el => getComputedStyle(el).opacity), '0');
+  assert.equal(await isHidden(), true);
+  assert.equal(await controls.evaluate(el => getComputedStyle(el).pointerEvents), 'auto');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.ytp-chrome-bottom')).opacity === '0');
   await page.mouse.move(101, 50);
-  assert.equal(await controls.evaluate(el => getComputedStyle(el).opacity), '1');
+  assert.equal(await isHidden(), false);
   await page.evaluate(() => {
     const button = document.createElement('button');
     button.id = 'native-control';
@@ -249,17 +254,18 @@ test('controls hide after one idle second under the pointer and remain available
   });
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'native-control');
-  await page.clock.runFor(1200);
-  assert.equal(await controls.evaluate(el => getComputedStyle(el).opacity), '1');
+  await page.clock.runFor(2000);
+  assert.equal(await isHidden(), false);
   await page.evaluate(() => document.dispatchEvent(new Event('yt-navigate-start')));
   await page.clock.runFor(2000);
-  assert.equal(await controls.evaluate(el => getComputedStyle(el).opacity), '1');
+  assert.equal(await isHidden(), false);
 });
 
 test('controls remain visible for open menus and held pointer gestures', async t => {
   const page = await fixture(t, { clock: true });
   await playTestVideo(page);
-  const controls = page.locator('.ytp-chrome-bottom');
+  const host = page.locator('#movie_player');
+  const isHidden = () => host.evaluate(el => el.hasAttribute('data-youtub-controls-hidden'));
   await page.evaluate(() => {
     const menu = document.createElement('div');
     menu.className = 'ytp-contextmenu';
@@ -267,28 +273,31 @@ test('controls remain visible for open menus and held pointer gestures', async t
     document.body.append(menu);
   });
   await page.mouse.move(100, 50);
-  await page.clock.runFor(1500);
-  assert.equal(await controls.evaluate(el => getComputedStyle(el).opacity), '1');
+  await page.clock.runFor(2000);
+  assert.equal(await isHidden(), false);
   await page.locator('.ytp-contextmenu').evaluate(menu => menu.style.display = 'none');
-  await page.mouse.move(101, 50);
+  const bottomBox = await page.locator('.ytp-chrome-bottom').boundingBox();
+  await page.mouse.move(bottomBox.x + 100, bottomBox.y + bottomBox.height / 2);
   await page.mouse.down();
-  await page.clock.runFor(1500);
-  assert.equal(await controls.evaluate(el => getComputedStyle(el).opacity), '1');
+  await page.clock.runFor(2000);
+  assert.equal(await isHidden(), false);
   await page.mouse.up();
-  await page.clock.runFor(1000);
-  assert.equal(await controls.evaluate(el => getComputedStyle(el).opacity), '0');
+  await page.clock.runFor(1500);
+  assert.equal(await isHidden(), true);
 });
 
-test('pointer movement shares one idle timer and hides one second after the last move', async t => {
+test('pointer movement shares one idle timer and hides 1.5 seconds after the last move', async t => {
   const page = await fixture(t, { clock: true });
-  await page.clock.runFor(1001);
-  const controls = page.locator('.ytp-chrome-bottom');
-  assert.equal(await controls.evaluate(el => getComputedStyle(el).opacity), '0');
+  await playTestVideo(page);
+  await page.clock.runFor(1501);
+  const host = page.locator('#movie_player');
+  const isHidden = () => host.evaluate(el => el.hasAttribute('data-youtub-controls-hidden'));
+  assert.equal(await isHidden(), true);
   await page.evaluate(() => {
     const schedule = window.setTimeout;
     window.idleTimers = 0;
     window.setTimeout = (fn, delay, ...args) => {
-      if (delay === 1000) window.idleTimers++;
+      if (delay === 1500) window.idleTimers++;
       return schedule(fn, delay, ...args);
     };
   });
@@ -298,14 +307,15 @@ test('pointer movement shares one idle timer and hides one second after the last
   const timers = await page.evaluate(() => window.idleTimers);
   t.diagnostic(`idle timers scheduled for 25 pointer moves: ${timers}`);
   assert.equal(timers, 1);
-  await page.clock.runFor(999);
-  assert.equal(await controls.evaluate(el => getComputedStyle(el).opacity), '1');
+  await page.clock.runFor(1499);
+  assert.equal(await isHidden(), false);
   await page.clock.runFor(1);
-  assert.equal(await controls.evaluate(el => getComputedStyle(el).opacity), '0');
+  assert.equal(await isHidden(), true);
 });
 
 test('controls hide again after clicking away from a keyboard-focused control', async t => {
   const page = await fixture(t, { clock: true });
+  await playTestVideo(page);
   await page.evaluate(() => {
     const inside = document.createElement('button');
     inside.id = 'last-control';
@@ -316,13 +326,155 @@ test('controls hide again after clicking away from a keyboard-focused control', 
   });
   await page.keyboard.press('Tab');
   await page.locator('#last-control').focus();
-  const controls = page.locator('.ytp-chrome-bottom');
-  await page.clock.runFor(1100);
-  assert.equal(await controls.evaluate(el => getComputedStyle(el).opacity), '1');
+  const host = page.locator('#movie_player');
+  const isHidden = () => host.evaluate(el => el.hasAttribute('data-youtub-controls-hidden'));
+  await page.clock.runFor(2000);
+  assert.equal(await isHidden(), false);
   await page.locator('#next-control').click();
   assert.equal(await page.evaluate(() => document.activeElement.id), 'next-control');
-  await page.clock.runFor(1000);
-  assert.equal(await controls.evaluate(el => getComputedStyle(el).opacity), '0');
+  await page.clock.runFor(1500);
+  assert.equal(await isHidden(), true);
+});
+
+test('overridden player addEventListener still reveals controls on bottom hover and matches YouTube default', async t => {
+  const page = await fixture(t, { clock: true });
+  // Simulate YouTube overriding #movie_player.addEventListener/removeEventListener with its Player API.
+  await page.evaluate(() => {
+    const mp = document.querySelector('#movie_player');
+    mp.addEventListener = () => {};
+    mp.removeEventListener = () => {};
+    const bar = document.querySelector('.ytp-chrome-bottom');
+    const slider = document.createElement('div');
+    slider.className = 'ytp-progress-bar';
+    slider.tabIndex = 0;
+    slider.style.cssText = 'position:absolute;left:0;top:0;width:200px;height:12px';
+    bar.prepend(slider);
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.pushState({}, '', '/watch?v=overridden');
+    document.querySelector('ytd-watch-flexy').setAttribute('video-id', 'overridden');
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  });
+  await playTestVideo(page);
+  const host = page.locator('#movie_player');
+  const isHidden = () => host.evaluate(el => el.hasAttribute('data-youtub-controls-hidden'));
+  await page.clock.runFor(1501);
+  assert.equal(await isHidden(), true);
+  // Moving directly from outside onto the speed button reveals controls and opens its menu.
+  const speedBox = await page.locator(speed).boundingBox();
+  await page.mouse.move(speedBox.x + speedBox.width / 2, speedBox.y + speedBox.height / 2);
+  assert.equal(await isHidden(), false);
+  assert.equal(await page.locator('#SpeedControl_Extension_Speed-Options').isVisible(), true);
+  // Controls stay visible indefinitely while hovering an interactive control.
+  await page.clock.runFor(4000);
+  assert.equal(await isHidden(), false);
+  // Hovering the progress bar slider also keeps controls visible.
+  const sliderBox = await page.locator('.ytp-progress-bar').boundingBox();
+  await page.mouse.move(sliderBox.x + sliderBox.width / 2, sliderBox.y + sliderBox.height / 2);
+  await page.clock.runFor(4000);
+  assert.equal(await isHidden(), false);
+  // Moving back onto the video area hides after 1.5s.
+  await page.mouse.move(100, 100);
+  await page.clock.runFor(1499);
+  assert.equal(await isHidden(), false);
+  await page.clock.runFor(1);
+  assert.equal(await isHidden(), true);
+  // Moving back into the player reveals, and leaving the player hides immediately.
+  await page.mouse.move(120, 100);
+  assert.equal(await isHidden(), false);
+  const box = await host.boundingBox();
+  await page.mouse.move(box.x + box.width + 20, box.y + 50);
+  assert.equal(await isHidden(), true);
+});
+
+test('paused video keeps controls visible and resumes 1.5s autohide when playing', async t => {
+  const page = await fixture(t, { clock: true });
+  const host = page.locator('#movie_player');
+  const isHidden = () => host.evaluate(el => el.hasAttribute('data-youtub-controls-hidden'));
+  // Initially paused: controls stay visible.
+  await page.clock.runFor(3000);
+  assert.equal(await isHidden(), false);
+  await playTestVideo(page);
+  await page.clock.runFor(1499);
+  assert.equal(await isHidden(), false);
+  await page.clock.runFor(1);
+  assert.equal(await isHidden(), true);
+  // Pausing immediately reveals controls and keeps them visible.
+  await page.locator('video').evaluate(v => v.pause());
+  assert.equal(await isHidden(), false);
+  await page.clock.runFor(3000);
+  assert.equal(await isHidden(), false);
+  // Resuming hides after 1.5s, and untrusted pause/ended events while visible cannot extend the deadline.
+  await page.locator('video').evaluate(v => v.play());
+  await page.clock.runFor(1400);
+  await page.locator('video').evaluate(v => {
+    v.dispatchEvent(new Event('pause', { bubbles: true }));
+    v.dispatchEvent(new Event('ended', { bubbles: true }));
+  });
+  await page.clock.runFor(99);
+  assert.equal(await isHidden(), false);
+  await page.clock.runFor(1);
+  assert.equal(await isHidden(), true);
+  // Untrusted synthetic pause/ended events on an already-hidden playing video cannot reveal controls.
+  await page.locator('video').evaluate(v => {
+    v.dispatchEvent(new Event('pause', { bubbles: true }));
+    v.dispatchEvent(new Event('ended', { bubbles: true }));
+  });
+  assert.equal(await isHidden(), true);
+  // Silent replacement with a paused video reveals hidden controls immediately.
+  await page.locator('#movie_player').evaluate(mp => {
+    const replacement = document.createElement('video');
+    replacement.muted = true;
+    mp.querySelector('video').replaceWith(replacement);
+  });
+  assert.equal(await isHidden(), false);
+});
+
+test('rapid toolbar leave/re-entry, outside click, and timestamp navigation preserve hover and autohide', async t => {
+  const page = await fixture(t, { clock: true });
+  await playTestVideo(page);
+  const host = page.locator('#movie_player');
+  const isHidden = () => host.evaluate(el => el.hasAttribute('data-youtub-controls-hidden'));
+  const box = await host.boundingBox();
+  const speedBox = await page.locator(speed).boundingBox();
+  // Hover speed button (opens .youtub-panel), leave player, then re-enter video within 150ms.
+  await page.mouse.move(speedBox.x + speedBox.width / 2, speedBox.y + speedBox.height / 2);
+  assert.equal(await page.locator('#SpeedControl_Extension_Speed-Options').isVisible(), true);
+  await page.mouse.move(box.x + box.width + 20, box.y + box.height / 2);
+  await page.clock.runFor(50);
+  await page.mouse.move(box.x + 100, box.y + 100);
+  await page.clock.runFor(1499);
+  assert.equal(await isHidden(), false);
+  await page.clock.runFor(1);
+  assert.equal(await isHidden(), true);
+  // Clicking outside 110ms after leaving the speed button still honors the 150ms cleanup hide.
+  await page.mouse.move(speedBox.x + speedBox.width / 2, speedBox.y + speedBox.height / 2);
+  assert.equal(await page.locator('#SpeedControl_Extension_Speed-Options').isVisible(), true);
+  await page.mouse.move(box.x + box.width + 20, box.y + box.height / 2);
+  await page.clock.runFor(110);
+  await page.mouse.click(box.x + box.width + 20, box.y + box.height / 2);
+  await page.clock.runFor(40);
+  assert.equal(await isHidden(), true);
+  // Hovering an interactive control survives timestamp navigation without hiding.
+  await page.mouse.move(speedBox.x + speedBox.width / 2, speedBox.y + speedBox.height / 2);
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.replaceState({}, '', '/watch?v=fixture&t=30');
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  });
+  await page.clock.runFor(3000);
+  assert.equal(await isHidden(), false);
+  // Same-video timestamp navigation while pointer is on video surface still hides after 1.5s.
+  await page.mouse.move(box.x + 120, box.y + 100);
+  assert.equal(await isHidden(), false);
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.replaceState({}, '', '/watch?v=fixture&t=45');
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  });
+  await page.clock.runFor(1499);
+  assert.equal(await isHidden(), false);
+  await page.clock.runFor(1);
+  assert.equal(await isHidden(), true);
 });
 
 test('playback feedback shows the new state at quarter size, fades and honors reduced motion', async t => {
@@ -1090,6 +1242,7 @@ test('quality selection preserves saved speed through an ad while Standard in a 
 
 test('reused player reveals controls for a new content ID and retains idle state on timestamp changes', async t => {
   const page = await fixture(t, {clock:true});
+  await playTestVideo(page);
   const host = page.locator('#movie_player');
   const hidden = () => host.evaluate(h => h.hasAttribute('data-youtub-controls-hidden'));
   const navigate = (url, id) => page.evaluate(([url,id]) => {
@@ -1098,13 +1251,13 @@ test('reused player reveals controls for a new content ID and retains idle state
     document.querySelector('ytd-watch-flexy').setAttribute('video-id', id);
     document.dispatchEvent(new Event('yt-navigate-finish'));
   }, [url,id]);
-  await page.clock.runFor(1001);
+  await page.clock.runFor(1501);
   assert.equal(await hidden(), true);
   await navigate('/watch?v=fixture&t=30', 'fixture');
   assert.equal(await hidden(), true);
   await navigate('/watch?v=next', 'next');
   assert.equal(await hidden(), false);
-  await page.clock.runFor(999);
+  await page.clock.runFor(1499);
   assert.equal(await hidden(), false);
   await page.clock.runFor(1);
   assert.equal(await hidden(), true);

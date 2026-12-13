@@ -11,7 +11,7 @@ const structure = 'video, .ytp-right-controls, .ytp-chrome-bottom, #movie_player
 export function createPlayer(route, settings, framegen) {
   const speedEnabled = settings.features.isOpenSpeedControl;
   const watch = route.kind === 'watch';
-  const interaction = watch ? createInteraction(getMedia) : null;
+  const interaction = watch ? createInteraction(getMedia, isPlaying) : null;
   let host, owner, video, controls, key, rate, toolbar, discoveryTimer;
   let ad = false;
   let ready = false;
@@ -35,6 +35,12 @@ export function createPlayer(route, settings, framegen) {
   function getMedia(expected) {
     sync();
     if (expected === host && !ad) return video;
+  }
+
+  function isPlaying(expected) {
+    if (!expected?.isConnected || expected.matches('.paused-mode, .ended-mode, .unstarted-mode')) return false;
+    const current = expected === host ? video : expected.querySelector('video.html5-main-video, video');
+    return !!current?.isConnected && !current.paused && !current.ended;
   }
 
   function disconnect() {
@@ -85,6 +91,7 @@ export function createPlayer(route, settings, framegen) {
         } else if (node === host) {
           boundary ||= wasAd(record) && !host.matches(ads);
           changed ||= ad !== host.matches(ads) || host.classList.contains('ytp-player-minimized');
+          interaction?.sync();
         } else if (node === owner || node === video || node === controls || node.matches(structure)) {
           changed = true;
         }
@@ -128,6 +135,7 @@ export function createPlayer(route, settings, framegen) {
     }
     if (!ready) return;
     if (host || !document.getElementById('movie_player')?.isConnected) interaction?.bind(host);
+    if (changed || boundary || ad !== wasAdvertising) interaction?.sync();
     if (rebind) {
       if (bar) toolbar ??= createToolbar(settings, getMedia, selectSpeed);
       toolbar?.mount(host, bar);
@@ -141,12 +149,15 @@ export function createPlayer(route, settings, framegen) {
     const target = event.target;
     if (!(target instanceof HTMLVideoElement)) return;
     if (target !== video && target.closest(excluded)) return;
+    const playbackEvent = event.type === 'playing' || event.type === 'pause' || event.type === 'ended';
     if (target !== video || route.kind === 'clip' || !host?.contains(video) ||
         (owner && route.id && owner.hasAttribute('video-id') && owner.getAttribute('video-id') !== route.id) ||
         ad !== host.matches(ads) || (ready && !toolbar?.intact())) {
       sync(event);
+      if (playbackEvent && target === video) interaction?.media();
       return;
     }
+    if (playbackEvent) interaction?.media();
     if (ad || video.closest(excluded) || video.closest(playerSelector) !== host || !rendered(video)) return;
     if (event.type === 'loadedmetadata' && ready && video.loop !== settings.loop) video.loop = settings.loop;
     if (rate) {

@@ -63,6 +63,7 @@ function createPage(route, settings) {
     if (player) {
       const speed = settings.features.isOpenSpeedControl;
       const events = speed ? ['loadedmetadata', 'loadeddata', 'canplay', 'play', 'playing', 'ratechange'] : ['loadedmetadata', 'playing'];
+      if (watch) events.push('pause', 'ended');
       listen(document, events, player.media);
       if (watch || speed) {
         listen(window, ['keydown', 'keyup', 'pointerdown', 'pointerup', 'pointercancel', 'click'], input);

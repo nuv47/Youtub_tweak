@@ -3,10 +3,12 @@ html[data-youtub-block-home-miniplayer] :is(ytd-miniplayer, #movie_player.ytp-pl
   display: none !important;
 }
 
+[data-youtub-controls-hidden] {
+  cursor: none !important;
+}
 [data-youtub-controls-hidden] :is(.ytp-chrome-top, .ytp-chrome-bottom, .ytp-gradient-top, .ytp-gradient-bottom) {
   opacity: 0 !important;
-  pointer-events: none !important;
-  transition: none !important;
+  transition: opacity 0.1s cubic-bezier(0.4, 0, 1, 1) !important;
 }
 
 .youtub-playback-feedback, #youtube-extension-text-box {

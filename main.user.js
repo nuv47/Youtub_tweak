@@ -5,7 +5,7 @@
 // @description       A userscript that enhances YouTube with multiple useful features: optimized video details layout, screenshot capture, dark/light theme toggle, fast-forward controls, and more.
 // @description:ko    YouTube를 다양한 유용한 기능으로 개선하는 사용자 스크립트로, 최적화된 비디오 상세 페이지 레이아웃, 스크린샷 캡처, 다크/라이트 테마 전환, 빠른 앞으로 감기 제어 등을 제공합니다.
 // @namespace   youtub_adguard_local
-// @version     1.1.5.21
+// @version     1.1.5.22
 // @updateURL   https://raw.githubusercontent.com/nuv47/Youtub_tweak/main/main.user.js
 // @downloadURL https://raw.githubusercontent.com/nuv47/Youtub_tweak/main/main.user.js
 // @author      Thalrien.vx,CY Fung
@@ -393,10 +393,27 @@ SOFTWARE.
   [role=textbox], [role=combobox], [role=button], [role=slider], [role^=menuitem], [role=dialog],
   dialog, .dialog-gcc-mask, .fc-controls-root, .ytp-chrome-bottom, ${menus}`;
   var idle = "data-youtub-controls-hidden";
+  var idleDelay = 1500;
+  var nativeListen = EventTarget.prototype.addEventListener;
   function hasOpenMenu() {
     for (const node of document.querySelectorAll(menus))
       if (node.getClientRects().length && getComputedStyle(node).visibility === "visible") return true;
     return false;
+  }
+  function isFocusableControl(node) {
+    const hasTabIndex = node.hasAttribute("tabindex");
+    const validTabIndex = hasTabIndex && node.tabIndex >= 0 && node.tabIndex < 32768;
+    switch (node.tagName) {
+      case "A":
+        return node.hasAttribute("href") ? !node.disabled && (!hasTabIndex || validTabIndex) : validTabIndex;
+      case "INPUT":
+      case "TEXTAREA":
+      case "SELECT":
+      case "BUTTON":
+        return !node.disabled && (!hasTabIndex || validTabIndex);
+      default:
+        return validTabIndex;
+    }
   }
   function feedback(host2) {
     const overlay = document.createElement("div");
@@ -429,12 +446,53 @@ SOFTWARE.
       }
     };
   }
-  function createInteraction(getMedia) {
-    let host2, overlay, timer, hideAt, held;
+  function createInteraction(getMedia, isPlaying = () => true) {
+    let host2, hostEvents, overlay, timer, leaveTimer, hideAt, held, hoveredControl;
+    let lastX = NaN;
+    let lastY = NaN;
     let space = false;
     let hidden = false;
     let manualAmbient = false;
     let generation = 0;
+    function findControlTarget(node) {
+      if (!(node instanceof Element) || !host2?.contains(node)) return null;
+      for (let current = node; current && current !== host2; current = current.parentElement) {
+        if (isFocusableControl(current) || current.classList.contains("youtub-panel") && !current.hidden) return current;
+      }
+      return null;
+    }
+    function isHoveringControl() {
+      if (!hoveredControl) return false;
+      if (hoveredControl.isConnected && host2?.contains(hoveredControl) && !(hoveredControl.classList.contains("youtub-panel") && hoveredControl.hidden)) return true;
+      hoveredControl = void 0;
+      return false;
+    }
+    function isLocked() {
+      if (!host2?.isConnected) return true;
+      if (!isPlaying(host2)) return true;
+      if (held != null || isHoveringControl() || hasOpenMenu()) return true;
+      if (host2.classList.contains("ytp-menu-shown")) return true;
+      return !!host2.querySelector(".ytp-chrome-top :focus-visible, .ytp-chrome-bottom :focus-visible, .youtub-panel:not([hidden])");
+    }
+    function clearLeaveTimer() {
+      clearTimeout(leaveTimer);
+      leaveTimer = void 0;
+    }
+    function show() {
+      clearLeaveTimer();
+      clearTimeout(timer);
+      timer = void 0;
+      if (hidden && host2) {
+        hidden = false;
+        host2.removeAttribute(idle);
+      }
+    }
+    function schedule(delay = idleDelay) {
+      if (!host2) return;
+      clearLeaveTimer();
+      hideAt = performance.now() + delay;
+      timer ??= setTimeout(hide, delay);
+    }
     function hide() {
       timer = void 0;
       if (!host2?.isConnected) return;
@@ -443,39 +501,109 @@ SOFTWARE.
         timer = setTimeout(hide, Math.ceil(remaining));
         return;
       }
-      if (held != null || hasOpenMenu() || host2.querySelector(".ytp-chrome-top :focus-visible, .ytp-chrome-bottom :focus-visible, .youtub-panel:not([hidden])")) return;
+      if (isLocked()) return;
       host2.setAttribute(idle, "");
       hidden = true;
     }
     function reveal() {
       if (!host2) return;
+      clearLeaveTimer();
       if (hidden) {
         hidden = false;
         host2.removeAttribute(idle);
       }
-      hideAt = performance.now() + 1e3;
-      timer ??= setTimeout(hide, 1e3);
+      schedule(idleDelay);
     }
-    function move(event) {
+    function onPointerMove(event) {
+      if (!event.isTrusted) return;
+      if (event.clientX === lastX && event.clientY === lastY) return;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      hoveredControl = findControlTarget(event.target);
+      if (hoveredControl) show();
+      else reveal();
+    }
+    function onPointerOver(event) {
+      if (!event.isTrusted) return;
+      const control = findControlTarget(event.target);
+      if (control) {
+        hoveredControl = control;
+        show();
+      }
+    }
+    function onPointerOut(event) {
+      if (!event.isTrusted || !hoveredControl) return;
+      const nextControl = findControlTarget(event.relatedTarget);
+      if (nextControl) {
+        hoveredControl = nextControl;
+        return;
+      }
+      hoveredControl = void 0;
+      if (event.relatedTarget instanceof Node && host2?.contains(event.relatedTarget)) reveal();
+    }
+    function onPointerLeave(event) {
+      if (!event.isTrusted) return;
+      hoveredControl = void 0;
+      lastX = lastY = NaN;
+      if (!host2?.isConnected) return;
+      if (!isLocked()) {
+        clearLeaveTimer();
+        clearTimeout(timer);
+        timer = void 0;
+        host2.setAttribute(idle, "");
+        hidden = true;
+      } else if (host2.querySelector(".youtub-panel:not([hidden])")) {
+        clearLeaveTimer();
+        leaveTimer = setTimeout(() => {
+          leaveTimer = void 0;
+          if (!host2?.isConnected || host2.matches(":hover") || isLocked()) return;
+          clearTimeout(timer);
+          timer = void 0;
+          host2.setAttribute(idle, "");
+          hidden = true;
+        }, 150);
+      }
+    }
+    function onWheel(event) {
       if (event.isTrusted) reveal();
+    }
+    function sync() {
+      if (!host2?.isConnected) return;
+      if (!isPlaying(host2)) {
+        if (hidden || timer != null || leaveTimer != null) show();
+      } else if (!hidden && !timer && !leaveTimer && !isHoveringControl() && held == null) {
+        schedule(idleDelay);
+      }
     }
     function pause() {
       generation++;
       held = void 0;
+      lastX = lastY = NaN;
       space = false;
+      clearLeaveTimer();
+      clearTimeout(timer);
+      timer = void 0;
       overlay?.remove();
       overlay = void 0;
     }
     function bind(next) {
       if (next === host2) return;
       pause();
-      clearTimeout(timer);
-      timer = void 0;
-      host2?.removeEventListener("pointermove", move);
+      hoveredControl = void 0;
+      hostEvents?.abort();
+      hostEvents = void 0;
       host2?.removeAttribute(idle);
       hidden = false;
       host2 = next;
-      host2?.addEventListener("pointermove", move, { passive: true });
+      if (host2) {
+        hostEvents = new AbortController();
+        const opts = { passive: true, signal: hostEvents.signal };
+        nativeListen.call(host2, "pointermove", onPointerMove, opts);
+        nativeListen.call(host2, "pointerover", onPointerOver, opts);
+        nativeListen.call(host2, "pointerout", onPointerOut, opts);
+        nativeListen.call(host2, "pointerleave", onPointerLeave, opts);
+        nativeListen.call(host2, "wheel", onWheel, opts);
+      }
       reveal();
     }
     function consume(event) {
@@ -499,10 +627,14 @@ SOFTWARE.
       if (!event.isTrusted) return;
       const { target, type } = event;
       if (type === "blur" || type === "pointercancel" || type === "pointerup") {
-        if (type === "blur") space = false;
+        if (type === "blur") {
+          space = false;
+          hoveredControl = void 0;
+          lastX = lastY = NaN;
+        }
         if (held != null && (type === "blur" || event.pointerId === held)) {
           held = void 0;
-          reveal();
+          if (!isHoveringControl()) reveal();
         }
         return;
       }
@@ -520,10 +652,12 @@ SOFTWARE.
           manualAmbient = true;
           document.documentElement.removeAttribute("data-youtub-ambient-off");
         }
+        if (!hidden && !timer && !leaveTimer && host2?.isConnected && !host2.contains(target)) schedule(idleDelay);
       } else if (type !== "input" && (host2?.contains(target) || target.closest(menus))) {
         if ((type === "focusin" || type === "focusout") && target === host2) return;
         if (type === "pointerdown" && event.button === 0) held = event.pointerId;
-        reveal();
+        if (isHoveringControl() && type !== "focusout") show();
+        else reveal();
       }
       if (type !== "keydown" && type !== "click" || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.isComposing) return;
       if (type === "keydown") {
@@ -544,9 +678,12 @@ SOFTWARE.
     return {
       input,
       bind,
+      sync,
+      media: sync,
       pause,
       resume() {
         document.documentElement?.toggleAttribute("data-youtub-ambient-off", !manualAmbient);
+        sync();
       },
       dispose() {
         bind(null);
@@ -1176,7 +1313,7 @@ SOFTWARE.
   function createPlayer(route, settings, framegen) {
     const speedEnabled = settings.features.isOpenSpeedControl;
     const watch = route.kind === "watch";
-    const interaction = watch ? createInteraction(getMedia) : null;
+    const interaction = watch ? createInteraction(getMedia, isPlaying) : null;
     let host2, owner, video, controls, key, rate, toolbar, discoveryTimer;
     let ad = false;
     let ready = false;
@@ -1197,6 +1334,11 @@ SOFTWARE.
     function getMedia(expected) {
       sync();
       if (expected === host2 && !ad) return video;
+    }
+    function isPlaying(expected) {
+      if (!expected?.isConnected || expected.matches(".paused-mode, .ended-mode, .unstarted-mode")) return false;
+      const current = expected === host2 ? video : expected.querySelector("video.html5-main-video, video");
+      return !!current?.isConnected && !current.paused && !current.ended;
     }
     function disconnect() {
       observer.disconnect();
@@ -1242,6 +1384,7 @@ SOFTWARE.
           } else if (node === host2) {
             boundary ||= wasAd(record) && !host2.matches(ads);
             changed ||= ad !== host2.matches(ads) || host2.classList.contains("ytp-player-minimized");
+            interaction?.sync();
           } else if (node === owner || node === video || node === controls || node.matches(structure)) {
             changed = true;
           }
@@ -1283,6 +1426,7 @@ SOFTWARE.
       }
       if (!ready) return;
       if (host2 || !document.getElementById("movie_player")?.isConnected) interaction?.bind(host2);
+      if (changed || boundary || ad !== wasAdvertising) interaction?.sync();
       if (rebind) {
         if (bar) toolbar ??= createToolbar(settings, getMedia, selectSpeed);
         toolbar?.mount(host2, bar);
@@ -1295,10 +1439,13 @@ SOFTWARE.
       const target = event.target;
       if (!(target instanceof HTMLVideoElement)) return;
       if (target !== video && target.closest(excluded)) return;
+      const playbackEvent = event.type === "playing" || event.type === "pause" || event.type === "ended";
       if (target !== video || route.kind === "clip" || !host2?.contains(video) || owner && route.id && owner.hasAttribute("video-id") && owner.getAttribute("video-id") !== route.id || ad !== host2.matches(ads) || ready && !toolbar?.intact()) {
         sync(event);
+        if (playbackEvent && target === video) interaction?.media();
         return;
       }
+      if (playbackEvent) interaction?.media();
       if (ad || video.closest(excluded) || video.closest(playerSelector) !== host2 || !rendered(video)) return;
       if (event.type === "loadedmetadata" && ready && video.loop !== settings.loop) video.loop = settings.loop;
       if (rate) {
@@ -4900,7 +5047,7 @@ SOFTWARE.
   var progress_default = '.html5-play-progress,.ytp-play-progress{background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAMCAIAAAAs6UAAAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyJpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMy1jMDExIDY2LjE0NTY2MSwgMjAxMi8wMi8wNi0xNDo1NjoyNyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENTNiAoV2luZG93cykiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6QUNCQzIyREQ0QjdEMTFFMzlEMDM4Qzc3MEY0NzdGMDgiIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6QUNCQzIyREU0QjdEMTFFMzlEMDM4Qzc3MEY0NzdGMDgiPiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDpBQ0JDMjJEQjRCN0QxMUUzOUQwMzhDNzcwRjQ3N0YwOCIgc3RSZWY6ZG9jdW1lbnRJRD0ieG1wLmRpZDpBQ0JDMjJEQzRCN0QxMUUzOUQwMzhDNzcwRjQ3N0YwOCIvPiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1wbWV0YT4gPD94cGFja2V0IGVuZD0iciI/PovDFgYAAAAmSURBVHjaYvjPwMAAxjMZmBhA9H8INv4P4TPM/A+m04zBNECAAQBCWQv9SUQpVgAAAABJRU5ErkJggg==") repeat-x!important;background:linear-gradient(180deg,red 0,red 16.5%,#f90 0,#f90 33%,#ff0 0,#ff0 50%,#3f0 0,#3f0 66%,#09f 0,#09f 83.5%,#63f 0,#63f)!important;background:-webkit-linear-gradient(top,red,red 16.5%,#f90 0,#f90 33%,#ff0 0,#ff0 50%,#3f0 0,#3f0 66%,#09f 0,#09f 83.5%,#63f 0,#63f)!important;background:-moz-linear-gradient(top,red 0,red 16.5%,#f90 16.5%,#f90 33%,#ff0 33%,#ff0 50%,#3f0 50%,#3f0 66%,#09f 66%,#09f 83.5%,#63f 83.5%,#63f 100%)!important}.html5-load-progress,.ytp-load-progress{background:url("data:image/gif;base64,R0lGODlhMAAMAIAAAAxBd////yH/C05FVFNDQVBFMi4wAwEAAAAh+QQECgAAACwAAAAAMAAMAAACJYSPqcvtD6MKstpLr24Z9A2GYvJ544mhXQmxoesElIyCcB3dRgEAIfkEBAoAAAAsAQACAC0ACgAAAiGEj6nLHG0enNQdWbPefOHYhSLydVhJoSYXPO04qrAmJwUAIfkEBAoAAAAsBQABACkACwAAAiGEj6nLwQ8jcC5ViW3evHt1GaE0flxpphn6BNTEqvI8dQUAIfkEBAoAAAAsAQABACoACwAAAiGEj6nLwQ+jcU5VidPNvPtvad0GfmSJeicUUECbxnK0RgUAIfkEBAoAAAAsAAAAACcADAAAAiCEj6mbwQ+ji5QGd6t+c/v2hZzYiVpXmuoKIikLm6hXAAAh+QQECgAAACwAAAAALQAMAAACI4SPqQvBD6NysloTXL480g4uX0iW1Wg21oem7ismLUy/LFwAACH5BAQKAAAALAkAAAAkAAwAAAIghI8Joe0Po0yBWTaz3g/z7UXhMX7kYmplmo0rC8cyUgAAIfkEBAoAAAAsBQAAACUACgAAAh2Ejwmh7Q+jbIFZNrPeEXPudU74IVa5kSiYqOtRAAAh+QQECgAAACwEAAAAIgAKAAACHISPELfpD6OcqTGKs4bWRp+B36YFi0mGaVmtWQEAIfkEBAoAAAAsAAAAACMACgAAAh2EjxC36Q+jnK8xirOW1kavgd+2BYtJhmnpiGtUAAAh+QQECgAAACwAAAAALgALAAACIYSPqcvtD+MKicqLn82c7e6BIhZQ5jem6oVKbfdqQLzKBQAh+QQECgAAACwCAAIALAAJAAACHQx+hsvtD2OStDplKc68r2CEm0eW5uSN6aqe1lgAADs=")!important}.html5-scrubber-button,.ytp-scrubber-button{background:url("data:image/gif;base64,R0lGODlhIgAVAKIHAL3/9/+Zmf8zmf/MmZmZmf+Z/wAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh/wtYTVAgRGF0YVhNUDw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMy1jMDExIDY2LjE0NTY2MSwgMjAxMi8wMi8wNi0xNDo1NjoyNyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0UmVmPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VSZWYjIiB4bWxuczp4bXA9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8iIHhtcE1NOk9yaWdpbmFsRG9jdW1lbnRJRD0ieG1wLmRpZDpDMkJBNjY5RTU1NEJFMzExOUM4QUM2MDAwNDQzRERBQyIgeG1wTU06RG9jdW1lbnRJRD0ieG1wLmRpZDpCREIzOEIzMzRCN0IxMUUzODhEQjgwOTYzMTgyNTE0QiIgeG1wTU06SW5zdGFuY2VJRD0ieG1wLmlpZDpCREIzOEIzMjRCN0IxMUUzODhEQjgwOTYzMTgyNTE0QiIgeG1wOkNyZWF0b3JUb29sPSJBZG9iZSBQaG90b3Nob3AgQ1M2IChXaW5kb3dzKSI+IDx4bXBNTTpEZXJpdmVkRnJvbSBzdFJlZjppbnN0YW5jZUlEPSJ4bXAuaWlkOkM1QkE2NjlFNTU0QkUzMTE5QzhBQzYwMDA0NDNEREFDIiBzdFJlZjpkb2N1bWVudElEPSJ4bXAuZGlkOkMyQkE2NjlFNTU0QkUzMTE5QzhBQzYwMDA0NDNEREFDIi8+IDwvcmRmOkRlc2NyaXB0aW9uPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiA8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")!important;border:none!important;height:21px!important;margin-left:-18px!important;margin-top:0!important;transform:scale(.8);-webkit-transform:scale(.8);-moz-transform:scale(.8);-ms-transform:scale(.8);width:34px!important}.ytp-progress-bar-container:hover .ytp-load-progress,.ytp-progress-bar-container:hover .ytp-scrubber-button{image-rendering:pixelated}.html5-progress-bar-container,.ytp-progress-bar-container{height:12px!important}.html5-progress-bar,.ytp-progress-bar{margin-top:12px!important}.html5-progress-list,.video-ads .html5-progress-list.html5-ad-progress-list,.video-ads .ytp-progress-list.ytp-ad-progress-list,.ytp-progress-list{height:12px!important}.ytp-volume-slider-track{background:#0c4177!important}\n';
 
   // src/player.css
-  var player_default = "html[data-youtub-ambient-off] ytd-watch-flexy #cinematics,\nhtml[data-youtub-block-home-miniplayer] :is(ytd-miniplayer, #movie_player.ytp-player-minimized) {\n  display: none !important;\n}\n\n[data-youtub-controls-hidden] :is(.ytp-chrome-top, .ytp-chrome-bottom, .ytp-gradient-top, .ytp-gradient-bottom) {\n  opacity: 0 !important;\n  pointer-events: none !important;\n  transition: none !important;\n}\n\n.youtub-playback-feedback, #youtube-extension-text-box {\n  position: absolute !important;\n  left: 50%;\n  top: 50%;\n  transform: translate(-50%, -50%);\n  z-index: 60;\n  display: grid;\n  place-items: center;\n  color: white;\n  opacity: 0;\n  pointer-events: none !important;\n}\n.youtub-playback-feedback {\n  width: var(--feedback-size);\n  height: var(--feedback-size);\n  border-radius: 50%;\n  background: rgb(0 0 0 / 50%);\n}\n.youtub-playback-feedback svg { width: 60%; height: 60%; pointer-events: none !important; }\n#youtube-extension-text-box { font: bold 30px system-ui; }\n\n#toolBox_extension_codehemu_x, .SpeedControl_Extension_Btn_X {\n  display: inline-flex !important;\n  justify-content: center;\n  align-items: center;\n  height: 100%;\n  width: 48px !important;\n  padding: 0;\n  border: none;\n  background: none;\n  color: white;\n  cursor: pointer;\n  float: left;\n}\n.SpeedControl_Extension_Btn_X { width: 4em !important; font: bold 14px system-ui !important; }\n#toolBox_extension_codehemu_x svg { width: 22px; height: 22px; }\n.youtub-panel {\n  position: absolute;\n  left: var(--button-x);\n  top: var(--button-y);\n  transform: translate(-50%, -100%);\n  background: rgb(0 0 0 / 75%);\n  color: white;\n  border-radius: 8px;\n  z-index: 1000;\n  padding: 10px;\n  max-height: 85%;\n  overflow-y: auto;\n}\n.youtub-panel[hidden] { display: none !important; }\n.youtub-panel button {\n  display: grid;\n  place-items: center;\n  cursor: pointer;\n  min-height: 25px;\n  min-width: 25px;\n  width: 100%;\n  padding: 2px;\n  font: bold 12px system-ui;\n  background: none;\n  color: white;\n  border: none;\n  border-radius: 5px;\n}\n.toolbox_extension_tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }\n.toolbox_extension_tools button { background: #f4f4f4; color: black; }\n.toolbox_extension_tools svg { width: 20px; height: 20px; }\n.toolbox_extension_tools button[aria-pressed=true] { background: #ffc5c5; }\n.SpeedControl_Extension_Speed-Options [aria-pressed=true] { color: #ff9393; text-decoration: underline; }\n:is(.youtub-panel button, #toolBox_extension_codehemu_x, .SpeedControl_Extension_Btn_X):focus-visible {\n  outline: 2px solid white !important;\n  outline-offset: 2px;\n}\n@media (hover: hover) {\n  .youtub-panel button:hover, .SpeedControl_Extension_Btn_X:hover { color: #f44; }\n}\n";
+  var player_default = "html[data-youtub-ambient-off] ytd-watch-flexy #cinematics,\nhtml[data-youtub-block-home-miniplayer] :is(ytd-miniplayer, #movie_player.ytp-player-minimized) {\n  display: none !important;\n}\n\n[data-youtub-controls-hidden] {\n  cursor: none !important;\n}\n[data-youtub-controls-hidden] :is(.ytp-chrome-top, .ytp-chrome-bottom, .ytp-gradient-top, .ytp-gradient-bottom) {\n  opacity: 0 !important;\n  transition: opacity 0.1s cubic-bezier(0.4, 0, 1, 1) !important;\n}\n\n.youtub-playback-feedback, #youtube-extension-text-box {\n  position: absolute !important;\n  left: 50%;\n  top: 50%;\n  transform: translate(-50%, -50%);\n  z-index: 60;\n  display: grid;\n  place-items: center;\n  color: white;\n  opacity: 0;\n  pointer-events: none !important;\n}\n.youtub-playback-feedback {\n  width: var(--feedback-size);\n  height: var(--feedback-size);\n  border-radius: 50%;\n  background: rgb(0 0 0 / 50%);\n}\n.youtub-playback-feedback svg { width: 60%; height: 60%; pointer-events: none !important; }\n#youtube-extension-text-box { font: bold 30px system-ui; }\n\n#toolBox_extension_codehemu_x, .SpeedControl_Extension_Btn_X {\n  display: inline-flex !important;\n  justify-content: center;\n  align-items: center;\n  height: 100%;\n  width: 48px !important;\n  padding: 0;\n  border: none;\n  background: none;\n  color: white;\n  cursor: pointer;\n  float: left;\n}\n.SpeedControl_Extension_Btn_X { width: 4em !important; font: bold 14px system-ui !important; }\n#toolBox_extension_codehemu_x svg { width: 22px; height: 22px; }\n.youtub-panel {\n  position: absolute;\n  left: var(--button-x);\n  top: var(--button-y);\n  transform: translate(-50%, -100%);\n  background: rgb(0 0 0 / 75%);\n  color: white;\n  border-radius: 8px;\n  z-index: 1000;\n  padding: 10px;\n  max-height: 85%;\n  overflow-y: auto;\n}\n.youtub-panel[hidden] { display: none !important; }\n.youtub-panel button {\n  display: grid;\n  place-items: center;\n  cursor: pointer;\n  min-height: 25px;\n  min-width: 25px;\n  width: 100%;\n  padding: 2px;\n  font: bold 12px system-ui;\n  background: none;\n  color: white;\n  border: none;\n  border-radius: 5px;\n}\n.toolbox_extension_tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }\n.toolbox_extension_tools button { background: #f4f4f4; color: black; }\n.toolbox_extension_tools svg { width: 20px; height: 20px; }\n.toolbox_extension_tools button[aria-pressed=true] { background: #ffc5c5; }\n.SpeedControl_Extension_Speed-Options [aria-pressed=true] { color: #ff9393; text-decoration: underline; }\n:is(.youtub-panel button, #toolBox_extension_codehemu_x, .SpeedControl_Extension_Btn_X):focus-visible {\n  outline: 2px solid white !important;\n  outline-offset: 2px;\n}\n@media (hover: hover) {\n  .youtub-panel button:hover, .SpeedControl_Extension_Btn_X:hover { color: #f44; }\n}\n";
 
   // src/main.js
   function installLayout() {
@@ -4961,6 +5108,7 @@ SOFTWARE.
       if (player) {
         const speed = settings.features.isOpenSpeedControl;
         const events = speed ? ["loadedmetadata", "loadeddata", "canplay", "play", "playing", "ratechange"] : ["loadedmetadata", "playing"];
+        if (watch) events.push("pause", "ended");
         listen(document, events, player.media);
         if (watch || speed) {
           listen(window, ["keydown", "keyup", "pointerdown", "pointerup", "pointercancel", "click"], input);
