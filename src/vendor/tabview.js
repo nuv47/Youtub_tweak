@@ -1,690 +1,147 @@
 export default function tabview() {
-const DEBUG_5084 = false;
-const DEBUG_5085 = false;
-const DEBUG_handleNavigateFactory = false;
-const TAB_AUTO_SWITCH_TO_COMMENTS = true;
-try {
-  let getWord = function(tag) {
-    return langWords[pageLang][tag] || langWords["en"][tag] || "";
-  }, buildTabs = function() {
-    const tabButton = (id, content, hidden, icon, label) => htmlElm(
-      "a",
-      { id, "tyt-di": "q9Kjc", "tyt-tab-content": content, class: hidden ? "tab-btn tab-btn-hidden" : "tab-btn" },
-      icon,
-      label,
-      htmlElm(
-        "paper-ripple",
-        { class: "style-scope yt-icon-button" },
-        htmlElm("div", { id: "background", class: "style-scope paper-ripple", style: "opacity:0;" }),
-        htmlElm("div", { id: "waves", class: "style-scope paper-ripple" })
-      ),
-      htmlElm(
-        "div",
-        { class: "font-size-right" },
-        htmlElm("div", { class: "font-size-btn font-size-plus", "tyt-di": "8rdLQ" }, svgElm(12, 12, 50, 50, "M12 25H38M25 12V38", true)),
-        htmlElm("div", { class: "font-size-btn font-size-minus", "tyt-di": "8rdLQ" }, svgElm(12, 12, 50, 50, "M12 25h26", true))
-      )
-    );
-    const label = (word) => htmlElm("span", {}, getWord(word));
-    const content = (id) => htmlElm("div", { id, class: "tab-content-cld tab-content-hidden", "tyt-hidden": "", "userscript-scrollbar-render": "" });
-    return htmlElm(
-      "div",
-      { id: "right-tabs" },
-      htmlElm("tabview-view-pos-thead", {}),
-      htmlElm(
-        "header",
-        {},
-        htmlElm(
-          "div",
-          { id: "material-tabs" },
-          tabButton("tab-btn1", "#tab-info", (hiddenTabsByUserCSS & 1) === 1, svgElm(16, 16, 60, 60, svgInfo), label("info")),
-          tabButton("tab-btn3", "#tab-comments", (hiddenTabsByUserCSS & 2) === 2, svgElm(16, 16, 120, 120, svgComments), htmlElm("span", { id: "tyt-cm-count" })),
-          tabButton("tab-btn4", "#tab-videos", (hiddenTabsByUserCSS & 4) === 4, svgElm(16, 16, 90, 90, svgVideos), label("videos")),
-          tabButton("tab-btn5", "#tab-list", true, svgElm(16, 16, 20, 20, svgPlayList), label("playlist"))
-        )
-      ),
-      htmlElm("div", { class: "tab-content" }, content("tab-info"), content("tab-comments"), content("tab-videos"), content("tab-list"))
-    );
-  }, getLang = function() {
-    let lang = "en";
-    let htmlLang = ((document || 0).documentElement || 0).lang || "";
-    switch (htmlLang) {
-      case "en":
-      case "en-GB":
-        lang = "en";
-        break;
-      case "de":
-      case "de-DE":
-        lang = "du";
-        break;
-      case "fr":
-      case "fr-CA":
-      case "fr-FR":
-        lang = "fr";
-        break;
-      case "zh-Hant":
-      case "zh-Hant-HK":
-      case "zh-Hant-TW":
-        lang = "tw";
-        break;
-      case "zh-Hans":
-      case "zh-Hans-CN":
-        lang = "cn";
-        break;
-      case "ja":
-      case "ja-JP":
-        lang = "jp";
-        break;
-      case "ko":
-      case "ko-KR":
-        lang = "kr";
-        break;
-      case "ru":
-      case "ru-RU":
-        lang = "ru";
-        break;
-      default:
-        lang = "en";
-    }
-    return lang;
-  }, getLangForPage = function() {
-    let lang = getLang();
-    if (langWords[lang])
-      pageLang = lang;
-    else
-      pageLang = "en";
-  }, isTheater = function() {
-    const ytdFlexyElm = elements.flexy;
-    return ytdFlexyElm && ytdFlexyElm.hasAttribute000("theater");
-  }, ytBtnSetTheater = function() {
-    if (!isTheater()) {
-      const sizeBtn = document.querySelector("ytd-watch-flexy #ytd-player button.ytp-size-button");
-      if (sizeBtn)
-        sizeBtn.click();
-    }
-  }, ytBtnCancelTheater = function() {
-    if (isTheater()) {
-      const sizeBtn = document.querySelector("ytd-watch-flexy #ytd-player button.ytp-size-button");
-      if (sizeBtn)
-        sizeBtn.click();
-    }
-  }, getSuitableElement = function(selector) {
-    const elements2 = document.querySelectorAll(selector);
-    let j = -1, h = -1;
-    for (let i = 0, l = elements2.length; i < l; i++) {
-      let d = elements2[i].getElementsByTagName("*").length;
-      if (d > h) {
-        h = d;
-        j = i;
-      }
-    }
-    return j >= 0 ? elements2[j] : null;
-  }, ytBtnExpandChat = function() {
-    const dom = getSuitableElement("ytd-live-chat-frame#chat");
-    const cnt = insp(dom);
-    if (cnt && typeof cnt.collapsed === "boolean") {
-      if (typeof cnt.setCollapsedState === "function") {
-        cnt.setCollapsedState({
-          setLiveChatCollapsedStateAction: {
-            collapsed: false
-          }
-        });
-        if (cnt.collapsed === false)
-          return;
-      }
-      cnt.collapsed = false;
-      if (cnt.collapsed === false)
-        return;
-      if (cnt.isHiddenByUser === true && cnt.collapsed === true) {
-        cnt.isHiddenByUser = false;
-        cnt.collapsed = false;
-      }
-    }
-    let button = document.querySelector("ytd-live-chat-frame#chat[collapsed] > .ytd-live-chat-frame#show-hide-button");
-    if (button) {
-      button = button.querySelector000("div.yt-spec-touch-feedback-shape") || button.querySelector000("ytd-toggle-button-renderer");
-      if (button)
-        button.click();
-    }
-  }, ytBtnCollapseChat = function() {
-    const dom = getSuitableElement("ytd-live-chat-frame#chat");
-    const cnt = insp(dom);
-    if (cnt && typeof cnt.collapsed === "boolean") {
-      if (typeof cnt.setCollapsedState === "function") {
-        cnt.setCollapsedState({
-          setLiveChatCollapsedStateAction: {
-            collapsed: true
-          }
-        });
-        if (cnt.collapsed === true)
-          return;
-      }
-      cnt.collapsed = true;
-      if (cnt.collapsed === true)
-        return;
-      if (cnt.isHiddenByUser === false && cnt.collapsed === false) {
-        cnt.isHiddenByUser = true;
-        cnt.collapsed = true;
-      }
-    }
-    let button = document.querySelector("ytd-live-chat-frame#chat:not([collapsed]) > .ytd-live-chat-frame#show-hide-button");
-    if (button) {
-      button = button.querySelector000("div.yt-spec-touch-feedback-shape") || button.querySelector000("ytd-toggle-button-renderer");
-      if (button)
-        button.click();
-    }
-  }, ytBtnEgmPanelCore = function(arr) {
-    if (!arr)
-      return;
-    if (!("length" in arr))
-      arr = [arr];
-    const ytdFlexyElm = elements.flexy;
-    if (!ytdFlexyElm)
-      return;
-    let actions = [];
-    for (const entry of arr) {
-      if (!entry)
-        continue;
-      let panelId = entry.panelId;
-      let toHide = entry.toHide;
-      let toShow = entry.toShow;
-      if (toHide === true && !toShow) {
-        actions.push({
-          "hideEngagementPanelEndpoint": {
-            "panelIdentifier": panelId
-          }
-        });
-      } else if (toShow === true && !toHide) {
-        actions.push({
-          "showEngagementPanelEndpoint": {
-            "panelIdentifier": panelId
-          }
-        });
-      }
-    }
-    if (actions.length > 0) {
-      const cnt = insp(ytdFlexyElm);
-      cnt.resolveCommand(
-        {
-          "signalServiceEndpoint": {
-            "signal": "CLIENT_SIGNAL",
-            "actions": actions
-          }
-        },
-        {},
-        false
-      );
-    }
-    actions = null;
-  }, getPanelIdentifier = function(panelElm) {
-    const cnt = insp(panelElm);
-    const panelIdentifier = (cnt.data || 0).panelIdentifier;
-    if (panelIdentifier && typeof panelIdentifier === "string") {
-      return panelIdentifier;
-    }
-    const tag = ((cnt.data || 0).identifier || 0).tag;
-    if (tag && typeof tag === "string") {
-      return tag;
-    }
-    const targetId = (cnt.data || 0).targetId;
-    if (targetId && typeof targetId === "string") {
-      return targetId;
-    }
-    const id = panelElm.getAttribute000("target-id") || "";
-    return id;
-  }, ytBtnCloseEngagementPanels = function() {
-    const actions = [];
-    for (const panelElm of document.querySelectorAll(
-      `ytd-watch-flexy[tyt-tab] #panels.ytd-watch-flexy ytd-engagement-panel-section-list-renderer[target-id][visibility]:not([hidden])`
-    )) {
-      if (panelElm.getAttribute("visibility") == "ENGAGEMENT_PANEL_VISIBILITY_EXPANDED" && !panelElm.closest("[hidden]")) {
-        const pid = getPanelIdentifier(panelElm);
-        actions.push({
-          panelId: pid,
-          toHide: true
-        });
-      }
-    }
-    ytBtnEgmPanelCore(actions);
-  }, ytBtnOpenPlaylist = function() {
-    const cnt = insp(elements.playlist);
-    if (cnt && typeof cnt.collapsed === "boolean") {
-      cnt.collapsed = false;
-    }
-  }, ytBtnClosePlaylist = function() {
-    const cnt = insp(elements.playlist);
-    if (cnt && typeof cnt.collapsed === "boolean") {
-      cnt.collapsed = true;
-    }
-  };
-  let executionFinished = 0;
-  if (typeof CustomElementRegistry === "undefined")
-    return;
-  if (CustomElementRegistry.prototype.define000)
-    return;
-  if (typeof CustomElementRegistry.prototype.define !== "function")
-    return;
-  const HTMLElement_ = HTMLElement.prototype.constructor;
-  const qsOne = (elm, selector) => {
-    return HTMLElement_.prototype.querySelector.call(elm, selector);
-  };
-  const qsAll = (elm, selector) => {
-    return HTMLElement_.prototype.querySelectorAll.call(elm, selector);
-  };
-  const defineProperties = (p, o) => {
-    if (!p) {
-      return;
-    }
-    for (const k of Object.keys(o)) {
-      if (!o[k]) {
-        delete o[k];
-      }
-    }
-    return Object.defineProperties(p, o);
-  };
-  const replaceChildrenPolyfill = function replaceChildren(...new_children) {
-    let el = this.firstChild;
-    while (el) {
-      const next = el.nextSibling;
-      el.remove();
-      el = next;
-    }
-    this.append(...new_children);
-  };
-  const pdsBaseDF = Object.getOwnPropertyDescriptors(DocumentFragment.prototype);
-  if (pdsBaseDF.replaceChildren) {
-    defineProperties(DocumentFragment.prototype, {
-      replaceChildren000: pdsBaseDF.replaceChildren
-    });
-  } else {
-    DocumentFragment.prototype.replaceChildren000 = replaceChildrenPolyfill;
+  const doc = document;
+  const root = doc.documentElement;
+  const qs = (sel, base = doc) => base.querySelector(sel);
+  const qsa = (sel, base = doc) => base.querySelectorAll(sel);
+  const insp = o => (o ? o.polymerController || o.inst || o : 0) || 0;
+  const isEl = el => el instanceof HTMLElement;
+  const isFn = fn => typeof fn === "function";
+  const hasA = (el, k) => el.hasAttribute(k);
+  const getA = (el, k) => el.getAttribute(k);
+  const delA = (el, k) => el.removeAttribute(k);
+  const togA = (el, k, v) => el.toggleAttribute(k, v);
+  const setAttr = (el, k, v) => { if (getA(el, k) !== String(v)) el.setAttribute(k, v); };
+  const on = (t, e, fn, o) => t.addEventListener(e, fn, o);
+  const makeMO = fn => new MutationObserver(fn);
+  const deferRun = (fn, arg) => Promise.resolve(arg).then(fn).catch(console.warn);
+  const readStore = (type, key) => { try { return window[type].getItem(key); } catch { return null; } };
+  const writeStore = (type, key, val) => { try { window[type].setItem(key, val); } catch {} };
+  const isPageDOM = (el, sel) => el instanceof Element && el.isConnected && !!el.closest(sel);
+  const isWatchRoute = () => /^\/(watch|live|clip)(\/|$)/.test(location.pathname);
+
+  // Shared attribute, tag, and selector tokens.
+  const A_HIDDEN = "hidden";
+  const S_HIDDEN = "[hidden]";
+  const A_COLLAPSED = "collapsed";
+  const S_EXCLUDED = "[hidden], [collapsed]";
+  const A_VIS = "visibility";
+  const A_TID = "target-id";
+  const A_TAB_CONTENT = "tyt-tab-content";
+  const P_COMMENTS = "#tab-comments";
+  const P_INFO = "#tab-info";
+  const S_CM_BTN = `[${A_TAB_CONTENT}="${P_COMMENTS}"]`;
+  const C_BTN_HIDDEN = "tab-btn-hidden";
+  const A_CM_AREA = "tyt-comments-area";
+  const A_CM_STATUS = "tyt-comments-data-status";
+  const A_CM_VID = "tyt-comments-video-id";
+  const A_CM_DISABLED = "tyt-comment-disabled";
+  const A_CM_CNT = "field-of-cm-count";
+  const A_CM_ENTRY = "tyt-content-comment-entry";
+  const A_H_FIELD = "tyt-comments-header-field";
+  const A_CHAT_ACTIVE = "tyt-active-chat-frame";
+  const A_EGM = "tyt-egm-panel_";
+  const A_MAIN_INFO = "tyt-main-info";
+  const A_KEEP_CM = "keep-comments-scroller";
+  const A_IS_EXP = "is-expanded";
+  const T_FLEXY = "ytd-watch-flexy";
+  const T_VIDEOS = "ytd-watch-next-secondary-results-renderer";
+  const T_CM_HDR = "ytd-comments-header-renderer";
+  const T_EXP = "ytd-expander";
+  const T_DESC = "ytd-expandable-video-description-body-renderer";
+  const T_INLINE = "ytd-text-inline-expander";
+  const T_EGM = "ytd-engagement-panel-section-list-renderer";
+  const S_CHAT = "ytd-live-chat-frame#chat";
+  const S_LIST_EL = "ytd-playlist-panel-renderer#playlist";
+  const V_EXPANDED = "ENGAGEMENT_PANEL_VISIBILITY_EXPANDED";
+
+  // Shared watch-scoped MutationObserver option objects.
+  const CHAT_OBS = { attributeFilter: [A_COLLAPSED, A_CHAT_ACTIVE] };
+  const CM_OBS = { attributeFilter: [A_HIDDEN, A_CM_VID, A_CM_STATUS] };
+  const LIST_OBS = { attributes: true, attributeFilter: [A_HIDDEN, A_COLLAPSED] };
+  const INLINE_OBS = { attributeFilter: [A_IS_EXP, A_HIDDEN], subtree: true };
+  const PANEL_OBS = { attributes: true, attributeFilter: [A_VIS, A_HIDDEN] };
+  const PEND_OBS = { attributeFilter: [A_VIS, A_TID] };
+  const MIRROR_OBS = { attributes: true, childList: true, characterData: true, subtree: true };
+
+  function deferred() {
+    let resolve;
+    const promise = new Promise(done => { resolve = done; });
+    return Object.assign(promise, { resolve });
   }
-  const pdsBaseNode = Object.getOwnPropertyDescriptors(Node.prototype);
-  if (!pdsBaseNode.appendChild000 && !pdsBaseNode.insertBefore000) {
-    defineProperties(Node.prototype, {
-      appendChild000: pdsBaseNode.appendChild,
-      insertBefore000: pdsBaseNode.insertBefore
-    });
+
+  // Apply layout experiment flags once YouTube supplies full config.
+  const configEvents = new AbortController();
+  function applyConfig(config = window.yt?.config_ || window.ytcfg?.data_) {
+    if (configEvents.signal.aborted || typeof config?.INNERTUBE_API_KEY !== "string" ||
+        !config?.EXPERIMENT_FLAGS || typeof config.EXPERIMENT_FLAGS !== "object") return;
+    configEvents.abort();
+    for (const flags of [config.EXPERIMENT_FLAGS, config.EXPERIMENTS_FORCED_FLAGS]) {
+      if (!flags) continue;
+      flags.web_watch_chat_hide_button_killswitch = false;
+      flags.web_watch_theater_chat = false;
+      flags.suppress_error_204_logging = true;
+      flags.kevlar_watch_grid = false;
+      for (const k of [
+        "scoped_node_methods", "scoped_query_methods",
+        "scoped_readonly_properties_batch_one", "parent_node", "children", "last_child"
+      ]) flags["enable_shadydom_free_" + k] = false;
+    }
   }
-  const pdsBaseElement = Object.getOwnPropertyDescriptors(Element.prototype);
-  if (!pdsBaseElement.setAttribute000 && !pdsBaseElement.querySelector000) {
-    const nPdsElement = {
-      setAttribute000: pdsBaseElement.setAttribute,
-      getAttribute000: pdsBaseElement.getAttribute,
-      hasAttribute000: pdsBaseElement.hasAttribute,
-      removeAttribute000: pdsBaseElement.removeAttribute,
-      querySelector000: pdsBaseElement.querySelector
-    };
-    if (pdsBaseElement.replaceChildren) {
-      nPdsElement.replaceChildren000 = pdsBaseElement.replaceChildren;
-    } else {
-      Element.prototype.replaceChildren000 = replaceChildrenPolyfill;
-    }
-    defineProperties(Element.prototype, nPdsElement);
+  if (window._ytConfigHacks) window._ytConfigHacks.add(applyConfig);
+  for (const ev of ["yt-page-data-fetched", "yt-navigate-finish", "yt-action", "DOMContentLoaded"]) {
+    on(doc, ev, () => applyConfig(), { signal: configEvents.signal, capture: true });
   }
-  Element.prototype.setAttribute111 = function(p, v) {
-    v = `${v}`;
-    if (this.getAttribute000(p) === v)
-      return;
-    this.setAttribute000(p, v);
-  };
-  Element.prototype.incAttribute111 = function(p) {
-    let v = +this.getAttribute000(p) || 0;
-    v = v > 1e9 ? v + 1 : 9;
-    this.setAttribute000(p, `${v}`);
-    return v;
-  };
-  Element.prototype.assignChildren111 = function(previousSiblings, node, nextSiblings) {
-    let nodeList = [];
-    for (let t = this.firstChild; t instanceof Node; t = t.nextSibling) {
-      if (t === node)
-        continue;
-      nodeList.push(t);
-    }
-    inPageRearrange = true;
-    if (node.parentNode === this) {
-      let fm = new DocumentFragment();
-      if (nodeList.length > 0) {
-        fm.replaceChildren000(...nodeList);
-      }
-      if (previousSiblings && previousSiblings.length > 0) {
-        fm.replaceChildren000(...previousSiblings);
-        this.insertBefore000(fm, node);
-      }
-      if (nextSiblings && nextSiblings.length > 0) {
-        fm.replaceChildren000(...nextSiblings);
-        this.appendChild000(fm);
-      }
-      fm.replaceChildren000();
-      fm = null;
-    } else {
-      if (!previousSiblings)
-        previousSiblings = [];
-      if (!nextSiblings)
-        nextSiblings = [];
-      this.replaceChildren000(...previousSiblings, node, ...nextSiblings);
-    }
-    inPageRearrange = false;
-    if (nodeList.length > 0) {
-      for (const t of nodeList) {
-        if (t instanceof Element && t.isConnected === false)
-          t.remove();
-      }
-    }
-    nodeList.length = 0;
-    nodeList = null;
-  };
-  let secondaryInnerHold = 0;
-  const secondaryInnerFn = (cb) => {
-    if (secondaryInnerHold) {
-      secondaryInnerHold++;
-      let err, r;
-      try {
-        r = cb();
-      } catch (e) {
-        err = e;
-      }
-      secondaryInnerHold--;
-      if (err)
-        throw err;
-      return r;
-    } else {
-      const ea = document.querySelector("#secondary-inner");
-      const eb = document.querySelector("secondary-wrapper#secondary-inner-wrapper");
-      if (ea && eb) {
-        secondaryInnerHold++;
-        let err, r;
-        ea.id = "secondary-inner-";
-        eb.id = "secondary-inner";
-        try {
-          r = cb();
-        } catch (e) {
-          err = e;
+  applyConfig();
+  if (!configEvents.signal.aborted && !window._ytConfigHacks) {
+    const watchConfig = api => {
+      window.ytcsi = new Proxy(api, {
+        get(target, key) {
+          applyConfig();
+          if (configEvents.signal.aborted) window.ytcsi = target;
+          return target[key];
         }
-        ea.id = "secondary-inner";
-        eb.id = "secondary-inner-wrapper";
-        secondaryInnerHold--;
-        if (err)
-          throw err;
-        return r;
-      } else {
-        return cb();
-      }
-    }
-  };
-  const DISABLE_FLAGS_SHADYDOM_FREE = true;
-  (() => {
-    let e = "undefined" != typeof unsafeWindow ? unsafeWindow : void 0 instanceof Window ? void 0 : window;
-    if (!e._ytConfigHacks) {
-      let r = function(t2) {
-        o(), t2 && e.removeEventListener("DOMContentLoaded", r, false);
-      };
-      let t = 4;
-      class n extends Set {
-        add(e2) {
-          if (t <= 0)
-            return void 0;
-          "function" == typeof e2 && super.add(e2);
-        }
-      }
-      let a = (async () => {
-      })().constructor, i = e._ytConfigHacks = new n(), l = () => {
-        let t2 = e.ytcsi.originalYtcsi;
-        t2 && (e.ytcsi = t2, l = null);
-      }, c = null, o = () => {
-        if (t >= 1) {
-          let n2 = (e.yt || 0).config_ || (e.ytcfg || 0).data_ || 0;
-          if ("string" == typeof n2.INNERTUBE_API_KEY && "object" == typeof n2.EXPERIMENT_FLAGS)
-            for (let a2 of (--t <= 0 && l && l(), c = true, i))
-              a2(n2);
-        }
-      }, f = 1, d = (t2) => {
-        if (t2 = t2 || e.ytcsi)
-          return e.ytcsi = new Proxy(t2, { get: (e2, t3, n2) => "originalYtcsi" === t3 ? e2 : (o(), c && --f <= 0 && l && l(), e2[t3]) }), true;
-      };
-      d() || Object.defineProperty(e, "ytcsi", {
-        get() {
-        },
-        set: (t2) => (t2 && (delete e.ytcsi, d(t2)), true),
-        enumerable: false,
-        configurable: true
       });
-      let { addEventListener: s, removeEventListener: y } = Document.prototype;
-      new a((e2) => {
-        if ("undefined" != typeof AbortSignal)
-          s.call(
-            document,
-            "yt-page-data-fetched",
-            e2,
-            { once: true }
-          ), s.call(document, "yt-navigate-finish", e2, { once: true }), s.call(
-            document,
-            "spfdone",
-            e2,
-            { once: true }
-          );
-        else {
-          let t2 = () => {
-            e2(), y.call(document, "yt-page-data-fetched", t2, false), y.call(document, "yt-navigate-finish", t2, false), y.call(document, "spfdone", t2, false);
-          };
-          s.call(document, "yt-page-data-fetched", t2, false), s.call(document, "yt-navigate-finish", t2, false), s.call(document, "spfdone", t2, false);
-        }
-      }).then(o), new a((e2) => {
-        if ("undefined" != typeof AbortSignal)
-          s.call(
-            document,
-            "yt-action",
-            e2,
-            { once: true, capture: true }
-          );
-        else {
-          let t2 = () => {
-            e2(), y.call(document, "yt-action", t2, true);
-          };
-          s.call(document, "yt-action", t2, true);
-        }
-      }).then(o), a.resolve().then(() => {
-        "loading" !== document.readyState ? r() : e.addEventListener("DOMContentLoaded", r, false);
+    };
+    if (window.ytcsi) watchConfig(window.ytcsi);
+    else if (!("ytcsi" in window)) {
+      Object.defineProperty(window, "ytcsi", {
+        configurable: true,
+        set(api) { delete window.ytcsi; if (api) watchConfig(api); }
       });
     }
-  })();
-  let configOnce = false;
-  window._ytConfigHacks.add((config_) => {
-    if (configOnce)
-      return;
-    configOnce = true;
-    const EXPERIMENT_FLAGS = config_.EXPERIMENT_FLAGS || 0;
-    const EXPERIMENTS_FORCED_FLAGS = config_.EXPERIMENTS_FORCED_FLAGS || 0;
-    for (const flags of [EXPERIMENT_FLAGS, EXPERIMENTS_FORCED_FLAGS]) {
-      if (flags) {
-        flags.web_watch_chat_hide_button_killswitch = false;
-        flags.web_watch_theater_chat = false;
-        flags.suppress_error_204_logging = true;
-        flags.kevlar_watch_grid = false;
-        if (DISABLE_FLAGS_SHADYDOM_FREE) {
-          flags.enable_shadydom_free_scoped_node_methods = false;
-          flags.enable_shadydom_free_scoped_query_methods = false;
-          flags.enable_shadydom_free_scoped_readonly_properties_batch_one = false;
-          flags.enable_shadydom_free_parent_node = false;
-          flags.enable_shadydom_free_children = false;
-          flags.enable_shadydom_free_last_child = false;
-        }
-      }
-    }
-  });
-  const mWeakRef = typeof WeakRef === "function" ? (o) => o ? new WeakRef(o) : null : (o) => o || null;
-  const kRef = (wr) => wr && wr.deref ? wr.deref() : wr;
-  const Promise = (async () => {
-  })().constructor;
-  const delayPn = (delay) => new Promise((fn) => setTimeout(fn, delay));
-  const insp = (o) => o ? o.polymerController || o.inst || o || 0 : o || 0;
-  const setTimeout_ = setTimeout.bind(window);
-  const PromiseExternal = ((resolve_, reject_) => {
-    const h = (resolve, reject) => {
-      resolve_ = resolve;
-      reject_ = reject;
-    };
-    return class PromiseExternal extends Promise {
-      constructor(cb = h) {
-        super(cb);
-        if (cb === h) {
-          this.resolve = resolve_;
-          this.reject = reject_;
-        }
-      }
-    };
-  })();
-  var nextBrowserTick = void 0 !== nextBrowserTick && nextBrowserTick.version >= 2 ? nextBrowserTick : (() => {
-    "use strict";
-    const e = "undefined" != typeof self ? self : "undefined" != typeof global ? global : void 0;
-    let t = true;
-    if (!function n2(s2) {
-      return s2 ? t = false : e.postMessage && !e.importScripts && e.addEventListener ? (e.addEventListener("message", n2, false), e.postMessage("$$", "*"), e.removeEventListener("message", n2, false), t) : void 0;
-    }())
-      return void 0;
-    const n = (async () => {
-    })().constructor;
-    let s = null;
-    const o =   new Map(), { floor: r, random: i } = Math;
-    let l;
-    do {
-      l = `$nextBrowserTick$${(i() + 8).toString().slice(2)}$`;
-    } while (l in e);
-    const a = l, c = a.length + 9;
-    e[a] = 1;
-    e.addEventListener("message", (e2) => {
-      if (0 !== o.size) {
-        const t2 = (e2 || 0).data;
-        if ("string" == typeof t2 && t2.length === c && e2.source === (e2.target || 1)) {
-          const e3 = o.get(t2);
-          e3 && ("p" === t2[0] && (s = null), o.delete(t2), e3());
-        }
-      }
-    }, false);
-    const d = (t2 = o) => {
-      if (t2 === o) {
-        if (s)
-          return s;
-        let t3;
-        do {
-          t3 = `p${a}${r(314159265359 * i() + 314159265359).toString(36)}`;
-        } while (o.has(t3));
-        return s = new n((e2) => {
-          o.set(t3, e2);
-        }), e.postMessage(t3, "*"), t3 = null, s;
-      }
-      {
-        let n2;
-        do {
-          n2 = `f${a}${r(314159265359 * i() + 314159265359).toString(36)}`;
-        } while (o.has(n2));
-        o.set(n2, t2), e.postMessage(n2, "*");
-      }
-    };
-    return d.version = 2, d;
-  })();
-  const isPassiveArgSupport = typeof IntersectionObserver === "function";
-  const bubblePassive = isPassiveArgSupport ? { capture: false, passive: true } : false;
-  const capturePassive = isPassiveArgSupport ? { capture: true, passive: true } : true;
-  class Attributer {
-    constructor(list) {
-      this.list = list;
-      this.flag = 0;
-    }
-    makeString() {
-      let k = 1;
-      let s = "";
-      let i = 0;
-      while (this.flag >= k) {
-        if (this.flag & k) {
-          s += this.list[i];
-        }
-        i++;
-        k <<= 1;
-      }
-      return s;
-    }
   }
-  const mLoaded = new Attributer("icp");
-  const wrSelfMap =   new WeakMap();
-  const elements = new Proxy({
-    related: null,
-    comments: null,
-    infoExpander: null
-  }, {
-    get(target, prop) {
-      return kRef(target[prop]);
-    },
-    set(target, prop, value) {
-      if (value) {
-        let wr = wrSelfMap.get(value);
-        if (!wr) {
-          wr = mWeakRef(value);
-          wrSelfMap.set(value, wr);
-        }
-        target[prop] = wr;
-      } else {
-        target[prop] = null;
-      }
-      return true;
-    }
+
+  let loadedFlag = 0;
+  const markLoaded = bit => {
+    loadedFlag |= bit;
+    setAttr(root, "tabview-loaded", [..."icp"].filter((_, i) => loadedFlag & (1 << i)).join(""));
+  };
+  const elements = new Proxy({}, {
+    get(target, key) { return target[key]?.deref(); },
+    set(target, key, node) { target[key] = node ? new WeakRef(node) : null; return true; }
   });
-  const getMainInfo = () => {
-    const infoExpander = elements.infoExpander;
-    if (!infoExpander)
-      return null;
-    const mainInfo = infoExpander.matches("[tyt-main-info]") ? infoExpander : infoExpander.querySelector000("[tyt-main-info]");
-    return mainInfo || null;
-  };
-  const asyncWrap = (asyncFn) => {
-    return () => {
-      Promise.resolve().then(asyncFn);
-    };
-  };
-  let pageType = null;
+
   let pageLang = "en";
   const langWords = {
-    "en": {
-      "info": "Info",
-      "videos": "Videos",
-      "playlist": "Playlist"
-    },
-    "jp": {
-      "info": "情報",
-      "videos": "動画",
-      "playlist": "再生リスト"
-    },
-    "tw": {
-      "info": "資訊",
-      "videos": "影片",
-      "playlist": "播放清單"
-    },
-    "cn": {
-      "info": "资讯",
-      "videos": "视频",
-      "playlist": "播放列表"
-    },
-    "du": {
-      "info": "Info",
-      "videos": "Videos",
-      "playlist": "Playlist"
-    },
-    "fr": {
-      "info": "Info",
-      "videos": "Vidéos",
-      "playlist": "Playlist"
-    },
-    "kr": {
-      "info": "정보",
-      "videos": "동영상",
-      "playlist": "재생목록"
-    },
-    "ru": {
-      "info": "Описание",
-      "videos": "Видео",
-      "playlist": "Плейлист"
-    }
+    en: ["Info", "Videos", "Playlist"],
+    jp: ["情報", "動画", "再生リスト"],
+    tw: ["資訊", "影片", "播放清單"],
+    cn: ["资讯", "视频", "播放列表"],
+    fr: ["Info", "Vidéos", "Playlist"],
+    kr: ["정보", "동영상", "재생목록"],
+    ru: ["Описание", "Видео", "Плейлист"]
   };
+  const getWord = idx => langWords[pageLang][idx] || langWords.en[idx] || "";
+
+  function getLangForPage() {
+    const raw = root.lang || "";
+    const lang = raw.split("-")[0].toLowerCase();
+    const key = /^zh-(Hant|TW|HK|MO)/i.test(raw) ? "tw"
+      : lang === "zh" ? "cn"
+      : ({ ja: "jp", ko: "kr" })[lang] || lang;
+    pageLang = langWords[key] ? key : "en";
+  }
+
   const svgComments = `M80 27H12A12 12 90 0 0 0 39v42a12 12 90 0 0 12 12h12v20a2 2 90 0 0 3.4 2L47 93h33a12
   12 90 0 0 12-12V39a12 12 90 0 0-12-12zM20 47h26a2 2 90 1 1 0 4H20a2 2 90 1 1 0-4zm52 28H20a2 2 90 1 1 0-4h52a2 2 90
   1 1 0 4zm0-12H20a2 2 90 1 1 0-4h52a2 2 90 1 1 0 4zm36-58H40a12 12 90 0 0-12 12v6h52c9 0 16 7 16 16v42h0v4l7 7a2 2 90
@@ -698,309 +155,314 @@ try {
   .2-1.3.4l.6-2.1c1.2-.5 2.4-1 3.5-1.3s2.3-.6 3.3-.6c1.9 0 3.3.6 4.3 1.3s1.5 2.1 1.5 3.5c0 .3 0 .9-.1 1.6a10.4 10.4
   90 0 1-.4 2.2l-1.9 6.7c-.2.5-.2 1.1-.4 1.8s-.2 1.3-.2 1.6c0 .9.2 1.6.6 1.9s1.1.5 2.1.5a6.1 6.1 90 0 0 1.5-.3 9 9 90
   0 0 1.4-.4l-.6 2.2zm-3.8-35.2a1 1 0 010 8.6 1 1 0 010-8.6z`.trim();
-  const svgPlayList = `M0 3h12v2H0zm0 4h12v2H0zm0 4h8v2H0zm16 0V7h-2v4h-4v2h4v4h2v-4h4v-2z`;
-  const getGMT = () => {
-    let m = new Date("2023-01-01T00:00:00Z");
-    return m.getDate() === 1 ? `+${m.getHours()}` : `-${24 - m.getHours()}`;
-  };
+  const svgPlayList = "M0 3h12v2H0zm0 4h12v2H0zm0 4h8v2H0zm16 0V7h-2v4h-4v2h4v4h2v-4h4v-2z";
   const svgNS = "http://www.w3.org/2000/svg";
+
   const svgElm = (w, h, vw, vh, d, stroke) => {
-    const svg = document.createElementNS(svgNS, "svg");
-    svg.setAttribute("width", w);
-    svg.setAttribute("height", h);
-    svg.setAttribute("viewBox", `0 0 ${vw} ${vh}`);
-    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    const svg = doc.createElementNS(svgNS, "svg");
+    const attrs = { width: w, height: h, viewBox: `0 0 ${vw} ${vh}`, preserveAspectRatio: "xMidYMid meet" };
     if (stroke) {
-      svg.setAttribute("stroke", "currentColor");
-      svg.setAttribute("stroke-width", "6");
-      svg.setAttribute("stroke-linecap", "round");
-      svg.setAttribute("vector-effect", "non-scaling-size");
+      Object.assign(attrs, { stroke: "currentColor", "stroke-width": 6, "stroke-linecap": "round", "vector-effect": "non-scaling-size" });
     }
-    const path = document.createElementNS(svgNS, "path");
+    for (const k in attrs) svg.setAttribute(k, attrs[k]);
+    const path = doc.createElementNS(svgNS, "path");
     path.setAttribute("d", d);
     svg.append(path);
     return svg;
   };
-  const htmlElm = (tag, attributes, ...children) => {
-    const node = document.createElement(tag);
-    for (const name in attributes) node.setAttribute(name, attributes[name]);
+  const htmlElm = (tag, attrs, ...children) => {
+    const node = doc.createElement(tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
     node.append(...children);
     return node;
   };
-  let hiddenTabsByUserCSS = 0;
-  const _locks = {};
-  const lockGet = new Proxy(
-    _locks,
-    {
-      get(target, prop) {
-        return target[prop] || 0;
-      },
-      set(target, prop, val) {
-        return true;
+
+  const tabDefs = [
+    [1, "info", false, 60, svgInfo, 0],
+    [3, "comments", false, 120, svgComments, -1],
+    [4, "videos", false, 90, svgVideos, 1],
+    [5, "list", true, 20, svgPlayList, 2]
+  ];
+  const fontDefs = [["plus", "A+", "M12 25H38M25 12V38"], ["minus", "A−", "M12 25h26"]];
+  const zoomKey = id => "tyt-zoom-" + id;
+
+  function buildTabs() {
+    const bar = htmlElm("div", { id: "material-tabs", role: "tablist" });
+    const content = htmlElm("div", { class: "tab-content" });
+    for (const [num, name, hidden, vb, icon, wIdx] of tabDefs) {
+      const btnId = "tab-btn" + num;
+      const panelId = "tab-" + name;
+      const label = wIdx >= 0 ? htmlElm("span", {}, getWord(wIdx)) : htmlElm("span", { id: "tyt-cm-count" });
+      const font = htmlElm("div", { class: "font-size-right" }, ...fontDefs.map(([cls, aria, d]) =>
+        htmlElm("button", { type: "button", class: "font-size-btn font-size-" + cls, "aria-label": aria, "tyt-di": "8rdLQ" },
+          svgElm(12, 12, 50, 50, d, true))
+      ));
+      const ripple = htmlElm("paper-ripple", { class: "style-scope yt-icon-button" },
+        htmlElm("div", { id: "background", class: "style-scope paper-ripple", style: "opacity:0;" }),
+        htmlElm("div", { id: "waves", class: "style-scope paper-ripple" }));
+      bar.append(htmlElm("a", {
+        id: btnId, "tyt-di": "q9Kjc", [A_TAB_CONTENT]: "#" + panelId,
+        class: hidden ? "tab-btn " + C_BTN_HIDDEN : "tab-btn",
+        role: "tab", tabindex: "0", "aria-selected": "false", "aria-controls": panelId
+      }, svgElm(16, 16, vb, vb, icon), label, ripple, font));
+
+      const panel = htmlElm("div", {
+        id: panelId, class: "tab-content-cld tab-content-hidden", "tyt-hidden": "",
+        "userscript-scrollbar-render": "", role: "tabpanel", "aria-labelledby": btnId
+      });
+      const saved = Number(readStore("localStorage", zoomKey(panelId)));
+      if (saved >= 0.5 && saved <= 2) panel.style.zoom = String(Math.round(saved * 10) / 10);
+      content.append(panel);
+    }
+    return htmlElm("div", { id: "right-tabs" }, htmlElm("tabview-view-pos-thead", {}), htmlElm("header", {}, bar), content);
+  }
+
+  // Avoid invoking our own Polymer hooks while moving live renderers.
+  let inPageRearrange = false;
+  function rearrange(move) {
+    const prev = inPageRearrange;
+    inPageRearrange = true;
+    try { return move(); }
+    finally { inPageRearrange = prev; }
+  }
+
+  function place(panel, node) {
+    if (!panel || !node || panel.contains(node)) return false;
+    rearrange(() => panel.replaceChildren(node));
+    return true;
+  }
+
+  function secondaryInnerFn(cb) {
+    const inner = qs("#secondary-inner");
+    const wrapper = inner?.querySelector(":scope > #secondary-inner-wrapper");
+    if (!wrapper) return cb();
+    inner.id = "secondary-inner-";
+    wrapper.id = "secondary-inner";
+    try { return cb(); }
+    finally {
+      inner.id = "secondary-inner";
+      wrapper.id = "secondary-inner-wrapper";
+    }
+  }
+
+  const ytBtnCancelTheater = () => {
+    if (elements.flexy && hasA(elements.flexy, "theater")) {
+      qs(`${T_FLEXY} #ytd-player button.ytp-size-button`)?.click();
+    }
+  };
+
+  function setChatCollapsed(collapsed) {
+    const chat = elements.chat?.isConnected ? elements.chat
+      : [...qsa(S_CHAT)].sort((a, b) => b.getElementsByTagName("*").length - a.getElementsByTagName("*").length)[0];
+    const cnt = insp(chat);
+    if (typeof cnt?.collapsed === "boolean") {
+      cnt.setCollapsedState?.({ setLiveChatCollapsedStateAction: { collapsed } });
+      if (cnt.collapsed !== collapsed) cnt.collapsed = collapsed;
+      if (cnt.collapsed === collapsed) return;
+      if (cnt.isHiddenByUser === !collapsed) {
+        cnt.isHiddenByUser = collapsed;
+        cnt.collapsed = collapsed;
       }
     }
-  );
-  const lockSet = new Proxy(
-    _locks,
-    {
-      get(target, prop) {
-        if (target[prop] > 1e9)
-          target[prop] = 9;
-        return target[prop] = (target[prop] || 0) + 1;
-      },
-      set(target, prop, val) {
-        return true;
-      }
+    if (chat && hasA(chat, A_COLLAPSED) !== collapsed) {
+      (qs("#show-hide-button .yt-spec-touch-feedback-shape", chat) ||
+        qs("#show-hide-button ytd-toggle-button-renderer", chat))?.click();
     }
-  );
-  const videosElementProvidedPromise = new PromiseExternal();
-  const navigateFinishedPromise = new PromiseExternal();
+  }
+
+  const setPlaylistCollapsed = collapsed => {
+    const cnt = insp(elements.playlist);
+    if (cnt && typeof cnt.collapsed === "boolean") cnt.collapsed = collapsed;
+  };
+
+  const getPanelId = p => {
+    const d = insp(p).data;
+    return d?.panelIdentifier || d?.identifier?.tag || d?.targetId || getA(p, A_TID);
+  };
+
+  function hideEgmPanels(panels) {
+    const actions = [];
+    for (const p of panels) {
+      const panelIdentifier = getPanelId(p);
+      if (panelIdentifier) actions.push({ hideEngagementPanelEndpoint: { panelIdentifier } });
+    }
+    if (actions.length) {
+      insp(elements.flexy)?.resolveCommand?.({
+        signalServiceEndpoint: { signal: "CLIENT_SIGNAL", actions }
+      }, {}, false);
+    }
+  }
+
+  const ytBtnCloseEngagementPanels = () => {
+    hideEgmPanels([...qsa(`${T_FLEXY}[tyt-tab] #panels.${T_FLEXY} ${T_EGM}[${A_TID}][${A_VIS}]:not(${S_HIDDEN})`)]
+      .filter(p => getA(p, A_VIS) === V_EXPANDED && !p.closest(S_HIDDEN)));
+  };
+
+  const jobs = new Map();
+  function schedule(task) {
+    const token = Symbol();
+    jobs.set(task, token);
+    Promise.resolve().then(() => {
+      if (jobs.get(task) === token) return task(token);
+    }).catch(console.warn);
+  }
+
+  let watchPaused = false;
+  let hasNavigated = false;
+  let initTabTimer = 0;
+  let commentsReady, infoReady;
   let isRightTabsInserted = false;
-  const rightTabsProvidedPromise = new PromiseExternal();
-  const infoExpanderElementProvidedPromise = new PromiseExternal();
+  const videosElementProvidedPromise = deferred();
+  const navigateFinishedPromise = deferred();
+  const rightTabsProvidedPromise = deferred();
+  const infoExpanderElementProvidedPromise = deferred();
+
+  const observeWatch = (observer, target, opts) => {
+    if (!watchPaused && target) observer.observe(target, opts);
+  };
+
+  // Global detector for external YouTube Live Stream Theater Mode extension.
   const pluginAttributes = {
     attributeFilter: ["data-ytlstm-new-layout", "data-ytlstm-overlay-text-shadow", "data-ytlstm-theater-mode"]
   };
-  const pluginDetectObserver = new MutationObserver(() => {
+  const pluginDetectObserver = makeMO(() => {
+    if (elements.flexy) setAttr(elements.flexy, "tyt-external-ytlstm", qs("[data-ytlstm-theater-mode]") ? "1" : "0");
+    root.classList.add("external-ytlstm");
+  });
+  pluginDetectObserver.observe(root, pluginAttributes);
+  if (doc.body) pluginDetectObserver.observe(doc.body, pluginAttributes);
+  navigateFinishedPromise.then(() => { if (doc.body) pluginDetectObserver.observe(doc.body, pluginAttributes); });
+
+  const funcCanCollapse = function() {
+    const c = this.content || this.$.content;
+    this.canToggle = this.shouldUseNumberOfLines && (this.alwaysCollapsed || this.collapsed || this.isToggled === false)
+      ? this.alwaysToggleable || this.isToggled || (c && c.offsetHeight < c.scrollHeight)
+      : this.alwaysToggleable || this.isToggled || (c && c.scrollHeight > this.collapsedHeight);
+  };
+
+  const aoChatAttrChangeFn = () => {
+    const { chat, flexy } = elements;
+    if (!chat || !flexy) return;
+    const collapsed = hasA(chat, A_COLLAPSED);
+    togA(flexy, "tyt-chat-collapsed", collapsed);
+    setAttr(flexy, "tyt-chat", collapsed ? "-" : "+");
+  };
+  const aoPlayListAttrChangeFn = () => {
+    const list = elements.playlist;
     if (elements.flexy) {
-      elements.flexy.setAttribute111(
-        "tyt-external-ytlstm",
-        document.querySelector("[data-ytlstm-theater-mode]") ? "1" : "0"
-      );
-    }
-    plugin["external.ytlstm"].activate();
-  });
-  pluginDetectObserver.observe(document.documentElement, pluginAttributes);
-  if (document.body)
-    pluginDetectObserver.observe(document.body, pluginAttributes);
-  navigateFinishedPromise.then(() => {
-    if (document.body)
-      pluginDetectObserver.observe(document.body, pluginAttributes);
-  });
-  const funcCanCollapse = function(s) {
-    const content = this.content || this.$.content;
-    this.canToggle = this.shouldUseNumberOfLines && (this.alwaysCollapsed || this.collapsed || this.isToggled === false) ? this.alwaysToggleable || this.isToggled || content && content.offsetHeight < content.scrollHeight : this.alwaysToggleable || this.isToggled || content && content.scrollHeight > this.collapsedHeight;
-  };
-  const aoChatAttrChangeFn = async (lockId) => {
-    if (lockGet["aoChatAttrAsyncLock"] !== lockId)
-      return;
-    const chatElm = elements.chat;
-    const ytdFlexyElm = elements.flexy;
-    if (chatElm && ytdFlexyElm) {
-      const isChatCollapsed = chatElm.hasAttribute000("collapsed");
-      if (isChatCollapsed) {
-        ytdFlexyElm.setAttribute111("tyt-chat-collapsed", "");
-      } else {
-        ytdFlexyElm.removeAttribute000("tyt-chat-collapsed");
-      }
-      ytdFlexyElm.setAttribute111("tyt-chat", isChatCollapsed ? "-" : "+");
+      togA(elements.flexy, "tyt-playlist-expanded", !!list && !list.closest(S_HIDDEN) && !hasA(list, A_COLLAPSED));
     }
   };
-  const aoPlayListAttrChangeFn = async (lockId) => {
-    if (lockGet["aoPlayListAttrAsyncLock"] !== lockId)
-      return;
-    const playlistElm = elements.playlist;
-    const ytdFlexyElm = elements.flexy;
-    let doAttributeChange = 0;
-    if (playlistElm && ytdFlexyElm) {
-      if (playlistElm.closest("[hidden]")) {
-        doAttributeChange = 2;
-      } else if (playlistElm.hasAttribute000("collapsed")) {
-        doAttributeChange = 2;
-      } else {
-        doAttributeChange = 1;
-      }
-    } else if (ytdFlexyElm) {
-      doAttributeChange = 2;
+  const aoChat = makeMO(() => schedule(aoChatAttrChangeFn));
+  const aoPlayList = makeMO(() => schedule(aoPlayListAttrChangeFn));
+
+  async function syncCommentsTab(cm, shouldPlace) {
+    const lockId = commentsReady = Symbol();
+    await rightTabsProvidedPromise;
+    if (commentsReady !== lockId || elements.comments !== cm || !cm.isConnected) return;
+    if (shouldPlace) {
+      if (!cm.closest("#right-tabs")) place(qs(P_COMMENTS), cm);
+      else schedule(removeKeepCommentsScroller);
     }
-    if (doAttributeChange === 1) {
-      if (ytdFlexyElm.getAttribute000("tyt-playlist-expanded") !== "") {
-        ytdFlexyElm.setAttribute111("tyt-playlist-expanded", "");
-      }
-    } else if (doAttributeChange === 2) {
-      if (ytdFlexyElm.hasAttribute000("tyt-playlist-expanded")) {
-        ytdFlexyElm.removeAttribute000("tyt-playlist-expanded");
-      }
+    if (shouldPlace || cm.closest(P_COMMENTS)) {
+      qs(S_CM_BTN)?.classList.toggle(C_BTN_HIDDEN, !!cm.closest(S_HIDDEN));
+      switchToDefaultCommentsTab();
     }
-  };
-  const aoChat = new MutationObserver(() => {
-    Promise.resolve(lockSet["aoChatAttrAsyncLock"]).then(aoChatAttrChangeFn).catch(console.warn);
-  });
-  const aoPlayList = new MutationObserver(() => {
-    Promise.resolve(lockSet["aoPlayListAttrAsyncLock"]).then(aoPlayListAttrChangeFn).catch(console.warn);
-  });
-  const aoComment = new MutationObserver(async (mutations) => {
-    const commentsArea = elements.comments;
-    const ytdFlexyElm = elements.flexy;
-    if (!commentsArea)
-      return;
-    let bfHidden = false;
-    let bfCommentsVideoId = false;
-    let bfCommentDisabled = false;
-    for (const mutation of mutations) {
-      if (mutation.attributeName === "hidden" && mutation.target === commentsArea) {
-        bfHidden = true;
-      } else if (mutation.attributeName === "tyt-comments-video-id" && mutation.target === commentsArea) {
-        bfCommentsVideoId = true;
-      } else if (mutation.attributeName === "tyt-comments-data-status" && mutation.target === commentsArea) {
-        bfCommentDisabled = true;
-      }
+  }
+
+  const aoComment = makeMO(mutations => {
+    const cm = elements.comments;
+    const flexy = elements.flexy;
+    if (!cm) return;
+    if (mutations.some(m => m.target === cm && m.attributeName === A_HIDDEN)) {
+      if (!hasA(cm, A_HIDDEN)) deferRun(settingCommentsVideoId, cm);
+      schedule(removeKeepCommentsScroller);
     }
-    if (bfHidden) {
-      if (!commentsArea.hasAttribute000("hidden")) {
-        Promise.resolve(commentsArea).then(eventMap["settingCommentsVideoId"]).catch(console.warn);
-      }
-      Promise.resolve(lockSet["removeKeepCommentsScrollerLock"]).then(removeKeepCommentsScroller).catch(console.warn);
-    }
-    if ((bfHidden || bfCommentsVideoId || bfCommentDisabled) && ytdFlexyElm) {
-      const commentsDataStatus = +commentsArea.getAttribute000("tyt-comments-data-status");
-      if (commentsDataStatus === 2) {
-        ytdFlexyElm.setAttribute111("tyt-comment-disabled", "");
-      } else if (commentsDataStatus === 1) {
-        ytdFlexyElm.removeAttribute000("tyt-comment-disabled");
-      }
-      Promise.resolve(lockSet["checkCommentsShouldBeHiddenLock"]).then(eventMap["checkCommentsShouldBeHidden"]).catch(console.warn);
-      const lockId = lockSet["rightTabReadyLock01"];
-      await rightTabsProvidedPromise.then();
-      if (lockGet["rightTabReadyLock01"] !== lockId)
-        return;
-      if (elements.comments !== commentsArea)
-        return;
-      if (commentsArea.isConnected === false)
-        return;
-      if (commentsArea.closest("#tab-comments")) {
-        const shouldTabVisible = !commentsArea.closest("[hidden]");
-        document.querySelector('[tyt-tab-content="#tab-comments"]').classList.toggle("tab-btn-hidden", !shouldTabVisible);
-        switchToDefaultCommentsTab();
-      }
+    if (flexy && mutations.some(m => m.target === cm)) {
+      const st = +getA(cm, A_CM_STATUS);
+      if (st === 2) setAttr(flexy, A_CM_DISABLED, "");
+      else if (st === 1) delA(flexy, A_CM_DISABLED);
+      schedule(checkCommentsShouldBeHidden);
+      syncCommentsTab(cm, false);
     }
   });
-  const ioComment = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      const target = entry.target;
+
+  const ioComment = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
       const cnt = insp(target);
-      if (entry.isIntersecting && target instanceof HTMLElement_ && typeof cnt.calculateCanCollapse === "function") {
-        lockSet["removeKeepCommentsScrollerLock"];
+      if (isIntersecting && isEl(target) && isFn(cnt.calculateCanCollapse)) {
+        jobs.delete(removeKeepCommentsScroller);
         cnt.calculateCanCollapse(true);
-        target.setAttribute111("io-intersected", "");
-        const ytdFlexyElm = elements.flexy;
-        if (ytdFlexyElm && !ytdFlexyElm.hasAttribute000("keep-comments-scroller")) {
-          ytdFlexyElm.setAttribute111("keep-comments-scroller", "");
-        }
-      } else if (target.hasAttribute000("io-intersected")) {
-        target.removeAttribute000("io-intersected");
+        setAttr(target, "io-intersected", "");
+        if (elements.flexy && !hasA(elements.flexy, A_KEEP_CM)) setAttr(elements.flexy, A_KEEP_CM, "");
+      } else if (hasA(target, "io-intersected")) {
+        delA(target, "io-intersected");
       }
     }
-  }, {
-    threshold: [0],
-    rootMargin: "32px"
-  });
+  }, { threshold: [0], rootMargin: "32px" });
+
   let bFixForResizedTabLater = false;
   let lastRoRightTabsWidth = 0;
-  const roRightTabs = new ResizeObserver((entries) => {
+  const roRightTabs = new ResizeObserver(entries => {
     const entry = entries[entries.length - 1];
-    const borderBox = entry.borderBoxSize?.[0] ?? entry.borderBoxSize;
-    const width = Math.round(borderBox?.inlineSize ?? entry.contentRect.width);
+    const box = entry.borderBoxSize?.[0] ?? entry.borderBoxSize;
+    const width = Math.round(box?.inlineSize ?? entry.contentRect.width);
     if (lastRoRightTabsWidth !== width) {
       lastRoRightTabsWidth = width;
-      if ((tabAStatus & 2) === 2) {
+      if (tabAStatus & S_TAB) {
         bFixForResizedTabLater = false;
-        Promise.resolve(1).then(eventMap["fixForTabDisplay"]);
+        deferRun(fixForTabDisplay, 1);
       } else {
         bFixForResizedTabLater = true;
       }
     }
   });
-  const switchToTab = (activeLink) => {
-    if (typeof activeLink === "string") {
-      activeLink = document.querySelector(`a[tyt-tab-content="${activeLink}"]`) || null;
+
+  let lastPanel = "";
+  let lastTab = "";
+  let defaultCommentsPending = true;
+  let tabs;
+
+  function switchToTab(activeLink) {
+    const flexy = elements.flexy;
+    if (!flexy) return;
+    if (typeof activeLink === "string") activeLink = qs(`a[${A_TAB_CONTENT}="${activeLink}"]`) || null;
+    for (const link of qsa(`#material-tabs a[${A_TAB_CONTENT}]`)) {
+      const content = qs(getA(link, A_TAB_CONTENT));
+      if (!content) continue;
+      const active = link === activeLink;
+      link.classList.toggle("active", active);
+      link.setAttribute("aria-selected", String(active));
+      content.classList.toggle("tab-content-hidden", !active);
+      togA(content, "tyt-hidden", !active);
     }
-    const ytdFlexyElm = elements.flexy;
-    const links = document.querySelectorAll("#material-tabs a[tyt-tab-content]");
-    for (const link of links) {
-      const content = document.querySelector(link.getAttribute000("tyt-tab-content"));
-      if (link && content) {
-        if (link !== activeLink) {
-          link.classList.remove("active");
-          content.classList.add("tab-content-hidden");
-          if (!content.hasAttribute000("tyt-hidden")) {
-            content.setAttribute111("tyt-hidden", "");
-          }
-        } else {
-          link.classList.add("active");
-          if (content.hasAttribute000("tyt-hidden")) {
-            content.removeAttribute000("tyt-hidden");
-          }
-          content.classList.remove("tab-content-hidden");
-        }
-      }
-    }
-    const switchingTo = activeLink ? activeLink.getAttribute000("tyt-tab-content") : "";
-    if (switchingTo) {
-      lastTab = lastPanel = switchingTo;
-    }
-    if (switchingTo === "#tab-comments")
-      defaultCommentsPending = false;
-    if (ytdFlexyElm.getAttribute000("tyt-chat") === "")
-      ytdFlexyElm.removeAttribute000("tyt-chat");
-    ytdFlexyElm.setAttribute111("tyt-tab", switchingTo);
+    const switchingTo = activeLink ? getA(activeLink, A_TAB_CONTENT) : "";
+    if (switchingTo) lastTab = lastPanel = switchingTo;
+    if (switchingTo === P_COMMENTS) defaultCommentsPending = false;
+    if (getA(flexy, "tyt-chat") === "") delA(flexy, "tyt-chat");
+    setAttr(flexy, "tyt-tab", switchingTo);
     if (switchingTo) {
       bFixForResizedTabLater = false;
-      Promise.resolve(0).then(eventMap["fixForTabDisplay"]);
+      deferRun(fixForTabDisplay, 0);
     }
-  };
+  }
+
+  const S_THEATER = 1, S_TAB = 2, S_CHAT_OFF = 4, S_CHAT_ON = 8;
+  const S_TWO_COL = 16, S_PANEL = 32, S_FS = 64, S_LIST = 128, S_YTLSTM = 4096;
   let tabAStatus = 0;
-  const calculationFn = (r = 0, flag) => {
-    const ytdFlexyElm = elements.flexy;
-    if (!ytdFlexyElm)
-      return r;
-    if (flag & 1) {
-      r |= 1;
-      if (!ytdFlexyElm.hasAttribute000("theater"))
-        r -= 1;
-    }
-    if (flag & 2) {
-      r |= 2;
-      if (!ytdFlexyElm.getAttribute000("tyt-tab"))
-        r -= 2;
-    }
-    if (flag & 4) {
-      r |= 4;
-      if (ytdFlexyElm.getAttribute000("tyt-chat") !== "-")
-        r -= 4;
-    }
-    if (flag & 8) {
-      r |= 8;
-      if (ytdFlexyElm.getAttribute000("tyt-chat") !== "+")
-        r -= 8;
-    }
-    if (flag & 16) {
-      r |= 16;
-      if (!ytdFlexyElm.hasAttribute000("is-two-columns_"))
-        r -= 16;
-    }
-    if (flag & 32) {
-      r |= 32;
-      if (!ytdFlexyElm.hasAttribute000("tyt-egm-panel_"))
-        r -= 32;
-    }
-    if (flag & 64) {
-      r |= 64;
-      if (!document.fullscreenElement)
-        r -= 64;
-    }
-    if (flag & 128) {
-      r |= 128;
-      if (!ytdFlexyElm.hasAttribute000("tyt-playlist-expanded"))
-        r -= 128;
-    }
-    if (flag & 4096) {
-      r |= 4096;
-      if (ytdFlexyElm.getAttribute("tyt-external-ytlstm") !== "1")
-        r -= 4096;
-    }
-    return r;
-  };
+
+  function layoutStatus(flexy) {
+    const chat = getA(flexy, "tyt-chat");
+    return (hasA(flexy, "theater") ? S_THEATER : 0)
+      | (getA(flexy, "tyt-tab") ? S_TAB : 0)
+      | (chat === "-" ? S_CHAT_OFF : chat === "+" ? S_CHAT_ON : 0)
+      | (hasA(flexy, "is-two-columns_") ? S_TWO_COL : 0)
+      | (hasA(flexy, A_EGM) ? S_PANEL : 0)
+      | (doc.fullscreenElement ? S_FS : 0)
+      | (hasA(flexy, "tyt-playlist-expanded") ? S_LIST : 0)
+      | (getA(flexy, "tyt-external-ytlstm") === "1" ? S_YTLSTM : 0);
+  }
+
   const updateChatLocation498 = function() {
     if (this.is !== "ytd-watch-grid") {
       secondaryInnerFn(() => {
@@ -1009,1056 +471,227 @@ try {
       });
     }
   };
+
+  // Mirror metadata cards with data-identity guard to prevent redundant re-renders.
   const mirrorObservers = new Map();
-  const releaseMirror = (elm, subscriptions) => {
-    for (const observer of subscriptions) observer.disconnect();
-    mirrorObservers.delete(elm);
-    mirrorNodeWS.delete(elm);
-    elm.jy8432 = 0;
-  };
-  const mirrorNodeWS =   new WeakMap();
-  const dummyNode = document.createElement("noscript");
-  const __j4836__ = Symbol();
-  const __j5744__ = Symbol();
-  const __j5733__ = Symbol();
-  const monitorDataChangedByDOMMutation = async function(mutations) {
-    const nodeWR = this;
-    const node = kRef(nodeWR);
-    if (!node?.isConnected || !mirrorObservers.has(node) || mutations.every(record =>
-        record.target === node && (record.attributeName === "tyt-data-change-counter" || record.attributeName === "tyt-clone-refresh-count"))) return;
-    const cnt = insp(node);
-    const __lastChanged__ = cnt[__j5733__];
-    const val = cnt.data ? cnt.data[__j4836__] || 1 : 0;
-    if (__lastChanged__ !== val) {
-      cnt[__j5733__] = val > 0 ? cnt.data[__j4836__] = Date.now() : 0;
-      await Promise.resolve();
-      if (mirrorObservers.has(node)) attributeInc(node, "tyt-data-change-counter");
-    }
-  };
-  const moChangeReflection = function(mutations) {
-    const nodeWR = this;
-    const node = kRef(nodeWR);
-    if (!node)
-      return;
-    const originElement = kRef(node[__j5744__] || null) || null;
-    if (!originElement)
-      return;
-    const cnt = insp(node);
-    const oriCnt = insp(originElement);
-    if (mutations) {
-      let bfDataChangeCounter = false;
-      for (const mutation of mutations) {
-        if (mutation.attributeName === "tyt-clone-refresh-count" && mutation.target === originElement) {
-          bfDataChangeCounter = true;
-        } else if (mutation.attributeName === "tyt-data-change-counter" && mutation.target === originElement) {
-          bfDataChangeCounter = true;
+  function releaseMirror(source, record) {
+    record.observer.disconnect();
+    mirrorObservers.delete(source);
+  }
+
+  function mirrorCard(source) {
+    let record = mirrorObservers.get(source);
+    if (!record) {
+      const node = doc.createElement(source.localName);
+      node.setAttribute("tyt-mirror", "");
+      let lastData;
+      const refresh = () => {
+        const data = insp(source).data;
+        if (data && data !== lastData && node.isConnected) {
+          lastData = data;
+          insp(node).data = { ...data };
         }
-      }
-      if (bfDataChangeCounter && oriCnt.data) {
-        node.replaceWith(dummyNode);
-        cnt.data = Object.assign({}, oriCnt.data);
-        dummyNode.replaceWith(node);
-      }
-    }
-  };
-  const attributeInc = (elm, prop) => {
-    let v = (+elm.getAttribute000(prop) || 0) + 1;
-    if (v > 1e9)
-      v = 9;
-    elm.setAttribute000(prop, v);
-    return v;
-  };
-  const isChannelId = (x) => {
-    if (typeof x === "string" && x.length === 24) {
-      return /UC[-_a-zA-Z0-9+=.]{22}/.test(x);
-    }
-    return false;
-  };
-  const infoFix = (lockId) => {
-    if (lockId !== null && lockGet["infoFixLock"] !== lockId)
-      return;
-    const infoExpander = elements.infoExpander;
-    const infoContainer = (infoExpander ? infoExpander.parentNode : null) || document.querySelector("#tab-info");
-    const ytdFlexyElm = elements.flexy;
-    if (!infoContainer || !ytdFlexyElm)
-      return;
-    if (infoExpander) {
-      const match = infoExpander.matches("#tab-info > [class]") || infoExpander.matches("#tab-info > [tyt-main-info]");
-      if (!match)
-        return;
-    }
-    const foundByParent = new WeakMap();
-    const findData = (root, tag) => {
-      let tags = foundByParent.get(root);
-      if (!tags) foundByParent.set(root, tags = new Map());
-      if (!tags.has(tag)) tags.set(tag, Array.from(root.querySelectorAll(tag)).find(node => insp(node).data));
-      return tags.get(tag);
-    };
-    const requireElements = [...ytdFlexyElm.querySelectorAll('ytd-watch-metadata.ytd-watch-flexy div[slot="extra-content"] > *, ytd-watch-metadata.ytd-watch-flexy #extra-content > *')].filter((elm) => {
-      return typeof elm.is == "string";
-    }).map((elm) => {
-      const is = elm.is;
-      while (elm instanceof HTMLElement_) {
-        const first = findData(elm, is);
-        if (first) return first;
-        elm = elm.parentNode;
-      }
-    }).filter((elm) => !!elm && typeof elm.is === "string");
-    const activeSources = new Set(requireElements);
-    for (const [elm, subscriptions] of mirrorObservers) {
-      if (activeSources.has(elm)) continue;
-      releaseMirror(elm, subscriptions);
-    }
-    const source = requireElements.map((entry) => {
-      const inst = insp(entry);
-      return {
-        data: inst.data,
-        tag: inst.is,
-        elm: entry
       };
+      const observer = makeMO(refresh);
+      const observe = () => observeWatch(observer, source, MIRROR_OBS);
+      observe();
+      record = { node, observer, refresh, observe };
+      mirrorObservers.set(source, record);
+    }
+    return record;
+  }
+
+  const infoFix = () => {
+    const infoExp = elements.infoExpander;
+    const container = infoExp?.parentNode || qs(P_INFO);
+    const flexy = elements.flexy;
+    if (!container || !flexy) return;
+    if (infoExp && !infoExp.matches(`${P_INFO} > [class], ${P_INFO} > [${A_MAIN_INFO}]`)) return;
+    const sources = new Set();
+    for (const card of qsa('ytd-watch-metadata :is([slot="extra-content"], #extra-content) > *', flexy)) {
+      if (!card.is) continue;
+      const src = insp(card).data ? card : [...qsa(card.is, card.parentNode)].find(el => insp(el).data);
+      if (src) sources.add(src);
+    }
+    for (const [src, rec] of mirrorObservers) {
+      if (!sources.has(src)) releaseMirror(src, rec);
+    }
+    const cards = [...sources].map(mirrorCard);
+    const nodes = cards.map(c => c.node);
+    if (infoExp) nodes.unshift(infoExp);
+    if (nodes.length !== container.childNodes.length || nodes.some((n, i) => n !== container.childNodes[i])) {
+      rearrange(() => {
+        for (const ch of [...container.childNodes]) if (ch !== infoExp) ch.remove();
+        container.append(...cards.map(c => c.node));
+      });
+    }
+    for (const c of cards) c.refresh();
+  };
+
+  const layoutFix = () => {
+    const wrapper = elements.secondaryWrapper;
+    if (!wrapper?.isConnected) return;
+    const chat = elements.chat;
+    const container = chat?.closest("#columns [tyt-chat-container]");
+    const siblings = [...wrapper.parentNode.childNodes].filter(n => n !== wrapper && n !== container);
+    const ref = tabs?.parentNode === wrapper ? tabs : null;
+    const inPlace = !!container && container.parentNode === wrapper &&
+      (!ref || container.nextSibling === ref ||
+        Boolean(container.compareDocumentPosition(ref) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const moveContainer = !!container && container !== wrapper && !inPlace;
+    if (!siblings.length && !moveContainer) return;
+    rearrange(() => {
+      if (siblings.length) wrapper.prepend(...siblings);
+      if (moveContainer) wrapper.insertBefore(container, ref);
     });
-    let noscript_ = document.querySelector("noscript#aythl");
-    if (!noscript_) {
-      noscript_ = document.createElement("noscript");
-      noscript_.id = "aythl";
-      inPageRearrange = true;
-      ytdFlexyElm.insertBefore000(noscript_, ytdFlexyElm.firstChild);
-      inPageRearrange = false;
-    }
-    const noscript = noscript_;
-    let requiredUpdate = false;
-    const mirrorElmSet =   new Set();
-    const targetParent = infoContainer;
-    for (const { data, tag, elm: s } of source) {
-      let mirrorNode = mirrorNodeWS.get(s);
-      mirrorNode = mirrorNode ? kRef(mirrorNode) : mirrorNode;
-      if (!mirrorNode) {
-        const cnt = insp(s);
-        const cProto = cnt.constructor.prototype;
-        const element = document.createElement(tag);
-        noscript.appendChild(element);
-        mirrorNode = element;
-        mirrorNode[__j5744__] = mWeakRef(s);
-        const nodeWR = mWeakRef(mirrorNode);
-        const reflection = new MutationObserver(moChangeReflection.bind(nodeWR));
-        const subscriptions = [reflection];
-        mirrorObservers.set(s, subscriptions);
-        reflection.observe(s, { attributes: true, attributeFilter: ["tyt-clone-refresh-count", "tyt-data-change-counter"] });
-        s.jy8432 = 1;
-        if (!(cProto instanceof Node) && !cProto._dataChanged496 && typeof cProto._createPropertyObserver === "function") {
-          cProto._dataChanged496 = function() {
-            const cnt2 = this;
-            const node = cnt2.hostElement || cnt2;
-            if (node.jy8432) {
-              attributeInc(node, "tyt-data-change-counter");
-            }
-          };
-          cProto._createPropertyObserver("data", "_dataChanged496", void 0);
-        } else if (!(cProto instanceof Node) && !cProto._dataChanged496 && cProto.useSignals === true && insp(s).signalProxy) {
-          const dataSignal = cnt?.signalProxy?.signalCache?.data;
-          if (dataSignal && typeof dataSignal.setWithPath === "function" && !dataSignal.setWithPath573 && !dataSignal.controller573) {
-            dataSignal.controller573 = mWeakRef(cnt);
-            dataSignal.setWithPath573 = dataSignal.setWithPath;
-            dataSignal.setWithPath = function() {
-              const cnt2 = kRef(this.controller573 || null) || null;
-              cnt2 && typeof cnt2._dataChanged496k === "function" && Promise.resolve(cnt2).then(cnt2._dataChanged496k).catch(console.warn);
-              return this.setWithPath573(...arguments);
-            };
-            cProto._dataChanged496 = function() {
-              const cnt2 = this;
-              const node = cnt2.hostElement || cnt2;
-              if (node.jy8432) {
-                attributeInc(node, "tyt-data-change-counter");
-              }
-            };
-            cProto._dataChanged496k = (cnt2) => cnt2._dataChanged496();
-          }
-        }
-        if (!cProto._dataChanged496) {
-          const fallback = new MutationObserver(monitorDataChangedByDOMMutation.bind(mirrorNode[__j5744__]));
-          subscriptions.push(fallback);
-          fallback.observe(s, { attributes: true, childList: true, subtree: true });
-        }
-        mirrorNodeWS.set(s, nodeWR);
-        requiredUpdate = true;
-      } else {
-        if (mirrorNode.parentNode !== targetParent) {
-          requiredUpdate = true;
-        }
-      }
-      if (!requiredUpdate) {
-        const cloneNodeCnt = insp(mirrorNode);
-        if (cloneNodeCnt.data !== data) {
-          requiredUpdate = true;
-        }
-      }
-      mirrorElmSet.add(mirrorNode);
-      source.mirrored = mirrorNode;
-    }
-    const mirroElmArr = [...mirrorElmSet];
-    mirrorElmSet.clear();
-    if (!requiredUpdate) {
-      let e = infoExpander ? -1 : 0;
-      for (let n = targetParent.firstChild; n instanceof Node; n = n.nextSibling) {
-        let target = e < 0 ? infoExpander : mirroElmArr[e];
-        e++;
-        if (n !== target) {
-          requiredUpdate = true;
-          break;
-        }
-      }
-      if (!requiredUpdate && e !== mirroElmArr.length + 1)
-        requiredUpdate = true;
-    }
-    if (requiredUpdate) {
-      if (infoExpander) {
-        targetParent.assignChildren111(null, infoExpander, mirroElmArr);
-      } else {
-        targetParent.replaceChildren000(...mirroElmArr);
-      }
-      for (const mirrorElm of mirroElmArr) {
-        const j = attributeInc(mirrorElm, "tyt-clone-refresh-count");
-        const oriElm = kRef(mirrorElm[__j5744__] || null) || null;
-        if (oriElm) {
-          oriElm.setAttribute111("tyt-clone-refresh-count", j);
-        }
-      }
-    }
-    mirroElmArr.length = 0;
-    source.length = 0;
+    if (moveContainer && wrapper.contains(chat)) insp(chat).urlChanged?.();
   };
-  const layoutFix = (lockId) => {
-    if (lockGet["layoutFixLock"] !== lockId)
-      return;
-    let secondaryWrapper = elements.secondaryWrapper;
-    if (!secondaryWrapper?.isConnected || !secondaryWrapper.matches("#secondary-inner.style-scope.ytd-watch-flexy > secondary-wrapper"))
-      secondaryWrapper = elements.secondaryWrapper = document.querySelector("#secondary-inner.style-scope.ytd-watch-flexy > secondary-wrapper");
-    if (secondaryWrapper) {
-      const secondaryInner = secondaryWrapper.parentNode;
-      const chatContainer = elements.chat?.closest("#columns.style-scope.ytd-watch-flexy [tyt-chat-container]");
-      if (secondaryInner.firstChild !== secondaryInner.lastChild || chatContainer && !chatContainer.closest("secondary-wrapper")) {
-        let w = [];
-        let w2 = [];
-        for (let node = secondaryInner.firstChild; node instanceof Node; node = node.nextSibling) {
-          if (node === chatContainer && chatContainer) {
-          } else if (node === secondaryWrapper) {
-            for (let node2 = secondaryWrapper.firstChild; node2 instanceof Node; node2 = node2.nextSibling) {
-              if (node2 === chatContainer && chatContainer) {
-              } else {
-                if (node2.id === "right-tabs" && chatContainer) {
-                  w2.push(chatContainer);
-                }
-                w2.push(node2);
-              }
-            }
-          } else {
-            w.push(node);
-          }
-        }
-        inPageRearrange = true;
-        secondaryWrapper.replaceChildren000(...w, ...w2);
-        inPageRearrange = false;
-        const chatElm = elements.chat;
-        const chatCnt = insp(chatElm);
-        if (chatCnt && typeof chatCnt.urlChanged === "function" && secondaryWrapper.contains(chatElm)) {
-          if (typeof chatCnt.urlChangedAsync12 === "function") {
-            DEBUG_5085 && void 0;
-            chatCnt.urlChanged();
-          } else {
-            DEBUG_5085 && void 0;
-            setTimeout(() => chatCnt.urlChanged(), 136);
-          }
-        }
-      }
-    }
+
+  const checkElementExist = (css, exclude) => {
+    for (const p of qsa(css)) if (!p.closest(exclude)) return p;
+    return null;
   };
-  let lastPanel = "";
-  let lastTab = "";
-  let defaultCommentsPending = TAB_AUTO_SWITCH_TO_COMMENTS;
+
   const switchToDefaultCommentsTab = () => {
-    if (!defaultCommentsPending || !elements.flexy || elements.flexy.hasAttribute("theater"))
-      return;
-    if (checkElementExist("ytd-playlist-panel-renderer#playlist", "[hidden], [collapsed]") || checkElementExist("ytd-live-chat-frame#chat", "[hidden], [collapsed]"))
-      return;
-    const commentsTab = document.querySelector('a[tyt-tab-content="#tab-comments"]:not(.tab-btn-hidden)');
-    if (commentsTab)
-      switchToTab(commentsTab);
+    const flexy = elements.flexy;
+    if (!defaultCommentsPending || !flexy || hasA(flexy, "theater") || hasA(flexy, A_EGM)) return;
+    if (checkElementExist(S_LIST_EL, S_EXCLUDED) || checkElementExist(S_CHAT, S_EXCLUDED)) return;
+    const btn = qs(`a${S_CM_BTN}:not(.${C_BTN_HIDDEN})`);
+    if (btn) switchToTab(btn);
   };
+
   const panelObservers = new Map();
+  const pendingPanels = new Map();
   const changedPanels = new Set();
   const visiblePanels = new Set();
-  const panelChanged = host => {
-    changedPanels.add(host);
-    Promise.resolve(lockSet["updateEgmPanelsLock"]).then(updateEgmPanels).catch(console.warn);
+  const panelChanged = host => { changedPanels.add(host); schedule(updateEgmPanels); };
+  const releasePendingPanel = host => {
+    pendingPanels.get(host)?.disconnect();
+    pendingPanels.delete(host);
+    delA(host, "tyt-egm-panel-jclmd");
   };
-  const removeKeepCommentsScroller = async (lockId) => {
-    if (lockGet["removeKeepCommentsScrollerLock"] !== lockId)
-      return;
+
+  const removeKeepCommentsScroller = async lockId => {
     await Promise.resolve();
-    if (lockGet["removeKeepCommentsScrollerLock"] !== lockId)
-      return;
-    const ytdFlexyFlm = elements.flexy;
-    if (ytdFlexyFlm) {
-      ytdFlexyFlm.removeAttribute000("keep-comments-scroller");
-    }
+    if (jobs.get(removeKeepCommentsScroller) === lockId && elements.flexy) delA(elements.flexy, A_KEEP_CM);
   };
-  const updateEgmPanels = async (lockId) => {
-    if (lockId !== lockGet["updateEgmPanelsLock"])
-      return;
-    await navigateFinishedPromise.then().catch(console.warn);
-    if (lockId !== lockGet["updateEgmPanelsLock"])
-      return;
-    const ytdFlexyElm = elements.flexy;
-    if (!ytdFlexyElm)
-      return;
+
+  const updateEgmPanels = async lockId => {
+    await navigateFinishedPromise;
+    if (lockId !== jobs.get(updateEgmPanels)) return;
+    syncEgmPanels();
+  };
+
+  function syncEgmPanels() {
+    const flexy = elements.flexy;
+    if (!flexy) return;
     let targetVisible = null;
-    for (const panelElm of changedPanels) {
-      const visible = ytdFlexyElm.contains(panelElm) && panelElm.getAttribute("visibility") === "ENGAGEMENT_PANEL_VISIBILITY_EXPANDED" &&
-        !panelElm.closest("[hidden]");
+    for (const panel of changedPanels) {
+      const visible = flexy.contains(panel) && getA(panel, A_VIS) === V_EXPANDED && !panel.closest(S_HIDDEN);
       if (!visible) {
-        visiblePanels.delete(panelElm);
-        panelElm.removeAttribute000("tyt-visible-at");
+        visiblePanels.delete(panel);
       } else {
-        visiblePanels.add(panelElm);
-        if (!panelElm.hasAttribute("tyt-visible-at")) {
-          panelElm.setAttribute111("tyt-visible-at", Date.now());
-          if (!targetVisible || (targetVisible.compareDocumentPosition(panelElm) & Node.DOCUMENT_POSITION_FOLLOWING))
-            targetVisible = panelElm;
+        const newlyVisible = !visiblePanels.has(panel);
+        visiblePanels.add(panel);
+        if (newlyVisible && (!targetVisible ||
+            (targetVisible.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING))) {
+          targetVisible = panel;
         }
       }
     }
     changedPanels.clear();
     if (targetVisible && visiblePanels.size > 1) {
-      const actions = [];
-      for (const panelElm of visiblePanels) {
-        if (panelElm === targetVisible)
-          continue;
-        const pid = getPanelIdentifier(panelElm);
-        actions.push({
-          panelId: pid,
-          toHide: true
-        });
-      }
-      if (actions.length >= 1) {
-        ytBtnEgmPanelCore(actions);
-      }
+      hideEgmPanels([...visiblePanels].filter(p => p !== targetVisible));
     }
-    if (visiblePanels.size) {
-      ytdFlexyElm.setAttribute111("tyt-egm-panel_", "");
-    } else {
-      ytdFlexyElm.removeAttribute000("tyt-egm-panel_");
-    }
-  };
-  const checkElementExist = (css, exclude) => {
-    for (const p of document.querySelectorAll(css)) {
-      if (!p.closest(exclude))
-        return p;
-    }
-    return null;
-  };
-  let fixInitialTabStateK = 0;
-  const { handleNavigateFactory } = (() => {
-    let isLoadStartListened = false;
-    function findLcComment(lc) {
-      if (arguments.length === 1) {
-        let element = document.querySelector(`#tab-comments ytd-comments ytd-comment-renderer #header-author a[href*="lc=${lc}"]`);
-        if (element) {
-          let commentRendererElm = closestFromAnchor.call(element, "ytd-comment-renderer");
-          if (commentRendererElm && lc) {
-            return {
-              lc,
-              commentRendererElm
-            };
-          }
-        }
-      } else if (arguments.length === 0) {
-        let element = document.querySelector(`#tab-comments ytd-comments ytd-comment-renderer > #linked-comment-badge span:not(:empty)`);
-        if (element) {
-          let commentRendererElm = closestFromAnchor.call(element, "ytd-comment-renderer");
-          if (commentRendererElm) {
-            let header = _querySelector.call(commentRendererElm, "#header-author");
-            if (header) {
-              let anchor = _querySelector.call(header, 'a[href*="lc="]');
-              if (anchor) {
-                let href = anchor.getAttribute("href") || "";
-                let m = /[&?]lc=([\w_.-]+)/.exec(href);
-                if (m) {
-                  lc = m[1];
-                }
-              }
-            }
-          }
-          if (commentRendererElm && lc) {
-            return {
-              lc,
-              commentRendererElm
-            };
-          }
-        }
-      }
-      return null;
-    }
-    function lcSwapFuncA(targetLcId, currentLcId) {
-      let done = 0;
-      try {
-        let r1 = findLcComment(currentLcId).commentRendererElm;
-        let r2 = findLcComment(targetLcId).commentRendererElm;
-        if (typeof insp(r1).data.linkedCommentBadge === "object" && typeof insp(r2).data.linkedCommentBadge === "undefined") {
-          let p = Object.assign({}, insp(r1).data.linkedCommentBadge);
-          if (((p || 0).metadataBadgeRenderer || 0).trackingParams) {
-            delete p.metadataBadgeRenderer.trackingParams;
-          }
-          const v1 = findContentsRenderer(r1);
-          const v2 = findContentsRenderer(r2);
-          if (v1.parent === v2.parent && (v2.parent.nodeName === "YTD-COMMENTS" || v2.parent.nodeName === "YTD-ITEM-SECTION-RENDERER")) {
-          } else {
-            return false;
-          }
-          if (v2.index >= 0) {
-            if (v2.parent.nodeName === "YTD-COMMENT-REPLIES-RENDERER") {
-              if (lcSwapFuncB(targetLcId, currentLcId, p)) {
-                done = 1;
-              }
-              done = 1;
-            } else {
-              const v2pCnt = insp(v2.parent);
-              const v2Conents = (v2pCnt.data || 0).contents || 0;
-              if (!v2Conents)
-                ;
-              v2pCnt.data = Object.assign({}, v2pCnt.data, { contents: [].concat([v2Conents[v2.index]], v2Conents.slice(0, v2.index), v2Conents.slice(v2.index + 1)) });
-              if (lcSwapFuncB(targetLcId, currentLcId, p)) {
-                done = 1;
-              }
-            }
-          }
-        }
-      } catch (e) {
-      }
-      return done === 1;
-    }
-    function lcSwapFuncB(targetLcId, currentLcId, _p) {
-      let done = 0;
-      try {
-        let r1 = findLcComment(currentLcId).commentRendererElm;
-        let r1cnt = insp(r1);
-        let r2 = findLcComment(targetLcId).commentRendererElm;
-        let r2cnt = insp(r2);
-        const r1d = r1cnt.data;
-        let p = Object.assign({}, _p);
-        r1d.linkedCommentBadge = null;
-        delete r1d.linkedCommentBadge;
-        let q = Object.assign({}, r1d);
-        q.linkedCommentBadge = null;
-        delete q.linkedCommentBadge;
-        r1cnt.data = Object.assign({}, q);
-        r2cnt.data = Object.assign({}, r2cnt.data, { linkedCommentBadge: p });
-        done = 1;
-      } catch (e) {
-      }
-      return done === 1;
-    }
-    const loadStartFx = async (evt) => {
-      let media = (evt || 0).target || 0;
-      if (media.nodeName === "VIDEO" || media.nodeName === "AUDIO") {
-      } else
-        return;
-      const newMedia = media;
-      const media1 = common.getMediaElement(0);
-      const media2 = common.getMediaElements(2);
-      if (media1 !== null && media2.length > 0) {
-        if (newMedia !== media1 && media1.paused === false) {
-          if (isVideoPlaying(media1)) {
-            Promise.resolve(newMedia).then((video) => video.paused === false && video.pause()).catch(console.warn);
-          }
-        } else if (newMedia === media1) {
-          for (const s of media2) {
-            if (s.paused === false) {
-              Promise.resolve(s).then((s2) => s2.paused === false && s2.pause()).catch(console.warn);
-              break;
-            }
-          }
-        } else {
-          Promise.resolve(media1).then((video1) => video1.paused === false && video1.pause()).catch(console.warn);
-        }
-      }
-    };
-    const getBrowsableEndPoint = (req) => {
-      let valid = false;
-      let endpoint = req ? req.command : null;
-      if (endpoint && (endpoint.commandMetadata || 0).webCommandMetadata && endpoint.watchEndpoint) {
-        let videoId = endpoint.watchEndpoint.videoId;
-        let url = endpoint.commandMetadata.webCommandMetadata.url;
-        if (typeof videoId === "string" && typeof url === "string" && url.indexOf("lc=") > 0) {
-          let m = /^\/watch\?v=([\w_-]+)&lc=([\w_.-]+)$/.exec(url);
-          if (m && m[1] === videoId) {
-            let targetLc = findLcComment(m[2]);
-            let currentLc = targetLc ? findLcComment() : null;
-            if (targetLc && currentLc) {
-              let done = targetLc.lc === currentLc.lc ? 1 : lcSwapFuncA(targetLc.lc, currentLc.lc) ? 1 : 0;
-              if (done === 1) {
-                common.xReplaceState(history.state, url);
-                return;
-              }
-            }
-          }
-        }
-      }
-      if (endpoint && (endpoint.commandMetadata || 0).webCommandMetadata && endpoint.browseEndpoint && isChannelId(endpoint.browseEndpoint.browseId)) {
-        valid = true;
-      } else if (endpoint && (endpoint.browseEndpoint || endpoint.searchEndpoint) && !endpoint.urlEndpoint && !endpoint.watchEndpoint) {
-        if (endpoint.browseEndpoint && endpoint.browseEndpoint.browseId === "FEwhat_to_watch") {
-          const playerMedia = common.getMediaElement(1);
-          if (playerMedia && playerMedia.paused === false)
-            valid = true;
-        } else if (endpoint.commandMetadata && endpoint.commandMetadata.webCommandMetadata) {
-          let meta = endpoint.commandMetadata.webCommandMetadata;
-          if (meta && meta.url && meta.webPageType) {
-            valid = true;
-          }
-        }
-      }
-      if (!valid)
-        endpoint = null;
-      return endpoint;
-    };
-    const shouldUseMiniPlayer = () => {
-      const isSubTypeExist = document.querySelector("ytd-page-manager#page-manager > ytd-browse[page-subtype]");
-      if (isSubTypeExist)
-        return true;
-      const movie_player = [...document.querySelectorAll("#movie_player")].filter((e) => !e.closest("[hidden]"))[0];
-      if (movie_player) {
-        const media = qsOne(movie_player, "video[class], audio[class]");
-        if (media && media.currentTime > 3 && media.duration - media.currentTime > 3 && media.paused === false) {
-          return true;
-        }
-      }
-      return false;
-    };
-    const conditionFulfillment = (req) => {
-      const command = req ? req.command : null;
-      DEBUG_handleNavigateFactory && void 0;
-      if (!command)
-        return;
-      if (command && (command.commandMetadata || 0).webCommandMetadata && command.watchEndpoint) {
-      } else if (command && (command.commandMetadata || 0).webCommandMetadata && command.browseEndpoint && isChannelId(command.browseEndpoint.browseId)) {
-      } else if (command && (command.browseEndpoint || command.searchEndpoint) && !command.urlEndpoint && !command.watchEndpoint) {
-      } else {
-        return false;
-      }
-      DEBUG_handleNavigateFactory && void 0;
-      if (!shouldUseMiniPlayer())
-        return false;
-      DEBUG_handleNavigateFactory && void 0;
-      if (pageType !== "watch")
-        return false;
-      DEBUG_handleNavigateFactory && void 0;
-      return true;
-    };
-    let u38 = 0;
-    const fixChannelAboutPopup = async (t38) => {
-      let promise = new PromiseExternal();
-      const f = () => {
-        promise && promise.resolve();
-        promise = null;
-      };
-      document.addEventListener("yt-navigate-finish", f, false);
-      await promise.then();
-      promise = null;
-      document.removeEventListener("yt-navigate-finish", f, false);
-      if (t38 !== u38)
-        return;
-      setTimeout(() => {
-        const currentAbout = [...document.querySelectorAll("ytd-about-channel-renderer")].filter((e) => !e.closest("[hidden]"))[0];
-        let okay = false;
-        if (!currentAbout)
-          okay = true;
-        else {
-          const popupContainer = currentAbout.closest("ytd-popup-container");
-          if (popupContainer) {
-            const cnt = insp(popupContainer);
-            let arr = null;
-            try {
-              arr = cnt.handleGetOpenedPopupsAction_();
-            } catch (e) {
-            }
-            if (arr && arr.length === 0)
-              okay = true;
-          } else {
-            okay = false;
-          }
-        }
-        if (okay) {
-          const descriptionModel = [...document.querySelectorAll("yt-description-preview-view-model")].filter((e) => !e.closest("[hidden]"))[0];
-          if (descriptionModel) {
-            const button = [...descriptionModel.querySelectorAll("button")].filter((e) => !e.closest("[hidden]") && `${e.textContent}`.trim().length > 0)[0];
-            if (button) {
-              button.click();
-            }
-          }
-        }
-      }, 80);
-    };
-    const handleNavigateFactory2 = (handleNavigate) => {
-      return function(req) {
-        if (u38 > 1e9)
-          u38 = 9;
-        const t38 = ++u38;
-        const $this = this;
-        const $arguments = arguments;
-        let endpoint = null;
-        if (conditionFulfillment(req)) {
-          endpoint = getBrowsableEndPoint(req);
-          DEBUG_handleNavigateFactory && void 0;
-        }
-        DEBUG_handleNavigateFactory && void 0;
-        if (!endpoint || !shouldUseMiniPlayer())
-          return handleNavigate.apply($this, $arguments);
-        const ytdAppElm = document.querySelector("ytd-app");
-        const ytdAppCnt = insp(ytdAppElm);
-        let object = null;
-        try {
-          object = ytdAppCnt.data.response.currentVideoEndpoint.watchEndpoint || null;
-        } catch (e) {
-          object = null;
-        }
-        DEBUG_handleNavigateFactory && void 0;
-        if (typeof object !== "object")
-          object = null;
-        const once = { once: true };
-        if (object !== null && !("playlistId" in object)) {
-          DEBUG_handleNavigateFactory && void 0;
-          let wObject = mWeakRef(object);
-          const N = 3;
-          let count = 0;
-          Object.defineProperty(kRef(wObject) || {}, "playlistId", {
-            get() {
-              DEBUG_handleNavigateFactory && void 0;
-              count++;
-              if (count === N) {
-                delete this.playlistId;
-              }
-              return "*";
-            },
-            set(value) {
-              DEBUG_handleNavigateFactory && void 0;
-              delete this.playlistId;
-              this.playlistId = value;
-            },
-            enumerable: false,
-            configurable: true
-          });
-          let playlistClearout = null;
-          let timeoutid = 0;
-          Promise.race([
-            new Promise((r) => {
-              timeoutid = setTimeout(r, 4e3);
-            }),
-            new Promise((r) => {
-              playlistClearout = () => {
-                if (timeoutid > 0) {
-                  clearTimeout(timeoutid);
-                  timeoutid = 0;
-                }
-                r();
-              };
-              document.addEventListener("yt-page-type-changed", playlistClearout, once);
-            })
-          ]).then(() => {
-            if (timeoutid !== 0) {
-              playlistClearout && document.removeEventListener("yt-page-type-changed", playlistClearout, once);
-              timeoutid = 0;
-            }
-            playlistClearout = null;
-            count = N - 1;
-            let object2 = kRef(wObject);
-            wObject = null;
-            return object2 ? object2.playlistId : null;
-          }).catch(console.warn);
-        }
-        if (!isLoadStartListened) {
-          isLoadStartListened = true;
-          document.addEventListener("loadstart", loadStartFx, true);
-        }
-        const endpointURL = `${endpoint?.commandMetadata?.webCommandMetadata?.url || ""}`;
-        if (endpointURL && endpointURL.endsWith("/about") && /\/channel\/UC[-_a-zA-Z0-9+=.]{22}\/about/.test(endpointURL)) {
-          fixChannelAboutPopup(t38);
-        }
-        handleNavigate.apply($this, $arguments);
-      };
-    };
-    return { handleNavigateFactory: handleNavigateFactory2 };
-  })();
-  const common = (() => {
-    let mediaModeLock = 0;
-    const _getMediaElement = (i) => {
-      if (mediaModeLock === 0) {
-        let e = document.querySelector(".video-stream.html5-main-video") || document.querySelector("#movie_player video, #movie_player audio") || document.querySelector("body video[src], body audio[src]");
-        if (e) {
-          if (e.nodeName === "VIDEO")
-            mediaModeLock = 1;
-          else if (e.nodeName === "AUDIO")
-            mediaModeLock = 2;
-        }
-      }
-      if (!mediaModeLock)
-        return null;
-      if (mediaModeLock === 1) {
-        switch (i) {
-          case 1:
-            return "ytd-player#ytd-player video[src]";
-          case 2:
-            return 'ytd-browse[role="main"] video[src]';
-          case 0:
-          default:
-            return "#movie_player video[src]";
-        }
-      } else if (mediaModeLock === 2) {
-        switch (i) {
-          case 1:
-            return "ytd-player#ytd-player audio.video-stream.html5-main-video[src]";
-          case 2:
-            return 'ytd-browse[role="main"] audio.video-stream.html5-main-video[src]';
-          case 0:
-          default:
-            return "#movie_player audio.video-stream.html5-main-video[src]";
-        }
-      }
-      return null;
-    };
-    return {
-      xReplaceState(s, u) {
-        try {
-          history.replaceState(s, "", u);
-        } catch (e) {
-        }
-        if (s.endpoint) {
-          try {
-            const ytdAppElm = document.querySelector("ytd-app");
-            const ytdAppCnt = insp(ytdAppElm);
-            ytdAppCnt.replaceState(s.endpoint, "", u);
-          } catch (e) {
-          }
-        }
-      },
-      getMediaElement(i) {
-        let s = _getMediaElement(i) || "";
-        if (s)
-          return document.querySelector(s);
-        return null;
-      },
-      getMediaElements(i) {
-        let s = _getMediaElement(i) || "";
-        if (s)
-          return document.querySelectorAll(s);
-        return [];
-      }
-    };
-  })();
-  let inPageRearrange = false;
+    togA(flexy, A_EGM, visiblePanels.size > 0);
+  }
+
   let tmpLastVideoId = "";
   const getCurrentVideoId = () => {
-    const ytdFlexyElm = elements.flexy;
-    const ytdFlexyCnt = insp(ytdFlexyElm);
-    if (ytdFlexyCnt && typeof ytdFlexyCnt.videoId === "string")
-      return ytdFlexyCnt.videoId;
-    if (ytdFlexyElm && typeof ytdFlexyElm.videoId === "string")
-      return ytdFlexyElm.videoId;
-    return "";
+    const flexy = elements.flexy;
+    const cnt = insp(flexy);
+    return typeof cnt?.videoId === "string" ? cnt.videoId
+      : typeof flexy?.videoId === "string" ? flexy.videoId
+      : flexy ? (getA(flexy, "video-id") || "") : "";
   };
-  const holdInlineExpanderAlwaysExpanded = (inlineExpanderCnt) => {
-    if (inlineExpanderCnt.alwaysShowExpandButton === true)
-      inlineExpanderCnt.alwaysShowExpandButton = false;
-    if (typeof (inlineExpanderCnt.collapseLabel || 0) === "string")
-      inlineExpanderCnt.collapseLabel = "";
-    if (typeof (inlineExpanderCnt.expandLabel || 0) === "string")
-      inlineExpanderCnt.expandLabel = "";
-    if (inlineExpanderCnt.showCollapseButton === true)
-      inlineExpanderCnt.showCollapseButton = false;
-    if (inlineExpanderCnt.showExpandButton === true)
-      inlineExpanderCnt.showExpandButton = false;
-    if (inlineExpanderCnt.expandButton instanceof HTMLElement_) {
-      inlineExpanderCnt.expandButton = null;
-      inlineExpanderCnt.expandButton.remove();
+
+  function fixInlineExpanderDisplay(cnt) {
+    for (const name of ["updateIsAttributedExpanded", "updateIsFormattedExpanded", "updateTextOnSnippetTypeChange", "updateStyles"]) {
+      try { cnt?.[name]?.(); } catch {}
     }
+  }
+
+  const setExpand = cnt => {
+    if (!cnt) return;
+    if (isFn(cnt.set)) cnt.set("isExpanded", true);
+    else if (cnt.isExpanded === false) cnt.isExpanded = true;
+    else return;
+    cnt.isExpandedChanged?.();
   };
-  const fixInlineExpanderDisplay = (inlineExpanderCnt) => {
-    try {
-      inlineExpanderCnt.updateIsAttributedExpanded();
-    } catch (e) {
-    }
-    try {
-      inlineExpanderCnt.updateIsFormattedExpanded();
-    } catch (e) {
-    }
-    try {
-      inlineExpanderCnt.updateTextOnSnippetTypeChange();
-    } catch (e) {
-    }
-    try {
-      inlineExpanderCnt.updateStyles();
-    } catch (e) {
-    }
-  };
-  const setExpand = (cnt) => {
-    if (typeof cnt.set === "function") {
-      cnt.set("isExpanded", true);
-      if (typeof cnt.isExpandedChanged === "function")
-        cnt.isExpandedChanged();
-    } else if (cnt.isExpanded === false) {
-      cnt.isExpanded = true;
-      if (typeof cnt.isExpandedChanged === "function")
-        cnt.isExpandedChanged();
-    }
-  };
+
   const cloneMethods = {
     updateTextOnSnippetTypeChange() {
-      if (this.isResetMutation === false)
-        this.isResetMutation = true;
-      if (this.isExpanded === true)
-        this.isExpanded = false;
-      setExpand(this, true);
-      if (this.isResetMutation === false)
-        this.isResetMutation = true;
-      try {
-      } catch (e) {
-      }
+      if (this.isExpanded === true) this.isExpanded = false;
+      setExpand(this);
+      if (this.isResetMutation === false) this.isResetMutation = true;
     },
-    collapse() {
-    },
-    computeExpandButtonOffset() {
-      return 0;
-    },
-    dataChanged() {
-    }
+    collapse() {},
+    computeExpandButtonOffset() { return 0; },
+    dataChanged() {}
   };
-  const fixInlineExpanderMethods = (inlineExpanderCnt) => {
-    if (inlineExpanderCnt && !inlineExpanderCnt.__$idncjk8487$__) {
-      inlineExpanderCnt.__$idncjk8487$__ = true;
-      inlineExpanderCnt.dataChanged = cloneMethods.dataChanged;
-      inlineExpanderCnt.updateTextOnSnippetTypeChange = cloneMethods.updateTextOnSnippetTypeChange;
-      if (typeof inlineExpanderCnt.collapse === "function") {
-        inlineExpanderCnt.collapse = cloneMethods.collapse;
-      }
-      if (typeof inlineExpanderCnt.computeExpandButtonOffset === "function") {
-        inlineExpanderCnt.computeExpandButtonOffset = cloneMethods.computeExpandButtonOffset;
-      }
-      if (typeof inlineExpanderCnt.isResetMutation === "boolean") {
-        inlineExpanderCnt.isResetMutation = true;
-      }
-      if (typeof inlineExpanderCnt.collapseLabel === "string") {
-        inlineExpanderCnt.collapseLabel = "";
-      }
-      fixInlineExpanderDisplay(inlineExpanderCnt);
-    }
-  };
-  const plugin = {
-    "minibrowser": {
-      activated: false,
-      toUse: true,
-      activate() {
-        if (this.activated)
-          return;
-        const isPassiveArgSupport2 = typeof IntersectionObserver === "function";
-        if (!isPassiveArgSupport2)
-          return;
-        this.activated = true;
-        const ytdAppElm = document.querySelector("ytd-app");
-        const ytdAppCnt = insp(ytdAppElm);
-        if (!ytdAppCnt)
-          return;
-        const cProto = ytdAppCnt.constructor.prototype;
-        if (!cProto.handleNavigate)
-          return;
-        if (cProto.handleNavigate.__ma355__)
-          return;
-        cProto.handleNavigate = handleNavigateFactory(cProto.handleNavigate);
-        cProto.handleNavigate.__ma355__ = 1;
-      }
-    },
-    "autoExpandInfoDesc": {
-      activated: false,
-      toUse: false,
-      mo: null,
-      promiseReady: new PromiseExternal(),
-      moFn(lockId) {
-        if (lockGet["autoExpandInfoDescAttrAsyncLock"] !== lockId)
-          return;
-        const mainInfo = getMainInfo();
-        if (!mainInfo)
-          return;
-        switch (((mainInfo || 0).nodeName || "").toLowerCase()) {
-          case "ytd-expander":
-            if (mainInfo.hasAttribute000("collapsed")) {
-              let success = false;
-              try {
-                insp(mainInfo).handleMoreTap(new Event("tap"));
-                success = true;
-              } catch (e) {
-              }
-              if (success)
-                mainInfo.setAttribute111("tyt-no-less-btn", "");
-            }
-            break;
-          case "ytd-expandable-video-description-body-renderer":
-            const inlineExpanderElm = mainInfo.querySelector("ytd-text-inline-expander");
-            const inlineExpanderCnt = insp(inlineExpanderElm);
-            if (inlineExpanderCnt && inlineExpanderCnt.isExpanded === false) {
-              setExpand(inlineExpanderCnt, true);
-            }
-            break;
-        }
-      },
-      activate() {
-        if (this.activated)
-          return;
-        this.moFn = this.moFn.bind(this);
-        this.mo = new MutationObserver(() => {
-          Promise.resolve(lockSet["autoExpandInfoDescAttrAsyncLock"]).then(this.moFn).catch(console.warn);
-        });
-        this.activated = true;
-        this.promiseReady.resolve();
-      },
-      async onMainInfoSet(mainInfo) {
-        await this.promiseReady.then();
-        if (!mainInfo.isConnected || elements.infoExpander !== mainInfo) return;
-        this.mo.disconnect();
-        if (mainInfo.nodeName.toLowerCase() === "ytd-expander") {
-          this.mo.observe(mainInfo, { attributes: true, attributeFilter: ["collapsed", "attr-8ifv7"] });
-        } else {
-          this.mo.observe(mainInfo, { attributes: true, attributeFilter: ["attr-8ifv7"] });
-        }
-        mainInfo.incAttribute111("attr-8ifv7");
-      }
-    },
-    "fullChannelNameOnHover": {
-      activated: false,
-      toUse: true,
-      mo: null,
-      ro: null,
-      promiseReady: new PromiseExternal(),
-      checkResize: 0,
-      mouseEnterFn(evt) {
-        const target = evt ? evt.target : null;
-        if (!(target instanceof HTMLElement_))
-          return;
-        const metaDataElm = target.closest("ytd-watch-metadata");
-        metaDataElm.classList.remove("tyt-metadata-hover-resized");
-        this.checkResize = Date.now() + 300;
-        metaDataElm.classList.add("tyt-metadata-hover");
-      },
-      mouseLeaveFn(evt) {
-        const target = evt ? evt.target : null;
-        if (!(target instanceof HTMLElement_))
-          return;
-        const metaDataElm = target.closest("ytd-watch-metadata");
-        metaDataElm.classList.remove("tyt-metadata-hover-resized");
-        metaDataElm.classList.remove("tyt-metadata-hover");
-      },
-      async onNavigateFinish() {
-        await this.promiseReady.then();
-        const first = elements.flexy?.isConnected && !elements.flexy.closest("[hidden]") ? document.getElementById("upload-info") : null;
-        const next = first && (first.closest("#primary.ytd-watch-flexy ytd-watch-metadata") ? first :
-          document.querySelector("#primary.ytd-watch-flexy ytd-watch-metadata #upload-info"));
-        if (this.host === next) return;
-        this.ro.disconnect();
-        this.host?.removeEventListener("pointerenter", this.mouseEnterFn);
-        this.host?.removeEventListener("pointerleave", this.mouseLeaveFn);
-        this.host = next;
-        if (!next) return;
-        next.addEventListener("pointerenter", this.mouseEnterFn, {passive: true});
-        next.addEventListener("pointerleave", this.mouseLeaveFn, {passive: true});
-        this.ro.observe(next);
-      },
-      activate() {
-        if (this.activated)
-          return;
-        const isPassiveArgSupport2 = typeof IntersectionObserver === "function";
-        if (!isPassiveArgSupport2)
-          return;
-        this.activated = true;
-        this.mouseEnterFn = this.mouseEnterFn.bind(this);
-        this.mouseLeaveFn = this.mouseLeaveFn.bind(this);
-        this.ro = new ResizeObserver((mutations) => {
-          if (Date.now() > this.checkResize)
-            return;
-          for (const mutation of mutations) {
-            const uploadInfo = mutation.target;
-            if (uploadInfo && mutation.contentRect.width > 0 && mutation.contentRect.height > 0) {
-              const metaDataElm = uploadInfo.closest("ytd-watch-metadata");
-              if (metaDataElm.classList.contains("tyt-metadata-hover")) {
-                metaDataElm.classList.add("tyt-metadata-hover-resized");
-              }
-              break;
-            }
-          }
-        });
-        this.promiseReady.resolve();
-      }
-    },
-    "external.ytlstm": {
-      activated: false,
-      toUse: true,
-      activate() {
-        if (this.activated)
-          return;
-        this.activated = true;
-        document.documentElement.classList.add("external-ytlstm");
+  const fixedExpanders = new WeakSet();
+  function fixInlineExpanderMethods(cnt) {
+    if (!cnt || fixedExpanders.has(cnt)) return;
+    fixedExpanders.add(cnt);
+    Object.assign(cnt, cloneMethods);
+    if (typeof cnt.isResetMutation === "boolean") cnt.isResetMutation = true;
+    if (typeof cnt.collapseLabel === "string") cnt.collapseLabel = "";
+    fixInlineExpanderDisplay(cnt);
+  }
+
+  let uploadHost, resizeDeadline;
+  const channelResize = new ResizeObserver(entries => {
+    if (Date.now() > resizeDeadline) return;
+    for (const { target, contentRect } of entries) {
+      if (contentRect.width && contentRect.height) {
+        target.closest("ytd-watch-metadata.tyt-metadata-hover")?.classList.add("tyt-metadata-hover-resized");
       }
     }
-  };
-  if (sessionStorage.__$tmp_UseAutoExpandInfoDesc$__)
-    plugin.autoExpandInfoDesc.toUse = true;
-  const __attachedSymbol__ = Symbol();
-  const makeInitAttached = (tag) => {
-    const inPageRearrange_ = inPageRearrange;
-    inPageRearrange = false;
-    for (const elm of document.querySelectorAll(`${tag}`)) {
-      const cnt = insp(elm) || 0;
-      if (typeof cnt.attached498 === "function" && !elm[__attachedSymbol__])
-        Promise.resolve(elm).then(eventMap[`${tag}::attached`]).catch(console.warn);
+  });
+  function channelHover(event) {
+    const meta = event.target.closest("ytd-watch-metadata");
+    if (!meta) return;
+    resizeDeadline = Date.now() + 300;
+    meta.classList.remove("tyt-metadata-hover-resized");
+    meta.classList.toggle("tyt-metadata-hover", event.type === "pointerenter");
+  }
+  function bindChannel(flexy) {
+    const next = flexy?.querySelector("#primary ytd-watch-metadata #upload-info") || null;
+    if (uploadHost === next) { observeWatch(channelResize, next); return; }
+    channelResize.disconnect();
+    for (const type of ["pointerenter", "pointerleave"]) {
+      uploadHost?.removeEventListener(type, channelHover);
+      next?.addEventListener(type, channelHover);
     }
-    inPageRearrange = inPageRearrange_;
+    uploadHost = next;
+    observeWatch(channelResize, next);
+  }
+
+  const invalidFlexyParent = host => {
+    if (!isEl(host)) return false;
+    const owner = HTMLElement.prototype.closest.call(host, T_FLEXY);
+    return !owner || (!!elements.flexy && elements.flexy !== owner);
   };
-  const getGeneralChatElement = async () => {
-    for (let i = 2; i-- > 0; ) {
-      let t = document.querySelector("#columns.style-scope.ytd-watch-flexy ytd-live-chat-frame#chat");
-      if (t instanceof Element)
-        return t;
-      if (i > 0) {
-        await delayPn(200);
-      }
-    }
-    return null;
-  };
+
   const nsTemplateObtain = () => {
-    let nsTemplate = document.querySelector("ytd-watch-flexy noscript[ns-template]");
-    if (!nsTemplate) {
-      nsTemplate = document.createElement("noscript");
-      nsTemplate.setAttribute("ns-template", "");
-      document.querySelector("ytd-watch-flexy").appendChild(nsTemplate);
+    let ns = qs(`${T_FLEXY} noscript[ns-template]`);
+    if (!ns) {
+      ns = htmlElm("noscript", { "ns-template": "" });
+      qs(T_FLEXY)?.appendChild(ns);
     }
-    return nsTemplate;
+    return ns;
   };
-  const isPageDOM = (elm, selector) => {
-    if (!elm || !(elm instanceof Element) || !elm.nodeName)
-      return false;
-    if (!elm.closest(selector))
-      return false;
-    if (elm.isConnected !== true)
-      return false;
-    return true;
-  };
-  const invalidFlexyParent = (hostElement) => {
-    if (hostElement instanceof HTMLElement) {
-      const hasFlexyParent = HTMLElement.prototype.closest.call(hostElement, "ytd-watch-flexy");
-      if (!hasFlexyParent)
-        return true;
-      const currentFlexy = elements.flexy;
-      if (currentFlexy && currentFlexy !== hasFlexyParent)
-        return true;
-    }
-    return false;
-  };
+
   let headerMutationObserver = null;
   let headerParent, headerHost, inlineObserver, inlineHost;
   let headerQueued = false;
@@ -2067,12 +700,18 @@ try {
     headerQueued = true;
     queueMicrotask(() => {
       headerQueued = false;
-      if (headerParent?.isConnected) eventMap["ytd-comments-header-renderer::deferredCounterUpdate"]();
+      if (headerParent?.isConnected) deferredCounterUpdate();
     });
   };
+
   let layoutDeferred = false;
-  const flexyFilters = ["theater", "full-bleed-player", "full-bleed-no-max-width-columns", "is-two-columns_", "tyt-tab", "tyt-chat", "tyt-egm-panel_", "tyt-playlist-expanded", "tyt-external-ytlstm", "video-id"];
+  const flexyFilters = [
+    "theater", "full-bleed-player", "full-bleed-no-max-width-columns", "is-two-columns_",
+    "tyt-tab", "tyt-chat", A_EGM, "tyt-playlist-expanded", "tyt-external-ytlstm", "video-id"
+  ];
+  const FLEXY_OBS = { attributeFilter: flexyFilters };
   let flexyHost, flexyObserver, dirtyLayout = 0;
+
   const reconcileLayout = flags => {
     const pending = dirtyLayout;
     dirtyLayout |= flags;
@@ -2080,1478 +719,944 @@ try {
     queueMicrotask(() => {
       const work = dirtyLayout;
       dirtyLayout = 0;
-      if (!flexyHost?.isConnected) return;
+      if (watchPaused || !flexyHost?.isConnected) return;
       if (work & 1) {
-        eventMap.checkCommentsShouldBeHidden(lockSet.checkCommentsShouldBeHiddenLock);
-        const videoId = getCurrentVideoId();
-        if (tmpLastVideoId !== videoId) {
-          tmpLastVideoId = videoId;
-          Promise.resolve(eventMap.updateOnVideoIdChanged(lockSet.updateOnVideoIdChangedLock)).catch(console.warn);
+        checkCommentsShouldBeHidden();
+        const vid = getCurrentVideoId();
+        if (tmpLastVideoId !== vid) {
+          tmpLastVideoId = vid;
+          deferRun(updateOnVideoIdChanged);
         }
       }
-      if (work & 2) eventMap.refreshSecondaryInner(lockSet.refreshSecondaryInnerLock);
-      if (work & 4) eventMap.tabsStatusCorrection(lockSet.tabsStatusCorrectionLock);
+      if (work & 2) refreshSecondaryInner();
+      if (work & 4) tabsStatusCorrection();
     });
   };
+
   const reconcileRecords = records => {
     let flags = 0;
-    for (const {attributeName} of records)
+    for (const { attributeName } of records) {
       flags |= attributeName === "video-id" ? 7 : flexyFilters.indexOf(attributeName) < 4 ? 6 : 4;
+    }
     if (flags) reconcileLayout(flags);
   };
-  const bindFlexy = host => {
-    if (host === flexyHost) return;
+
+  const bindFlexy = (host, force = false) => {
+    if (host === flexyHost) {
+      if (host && !watchPaused) {
+        flexyObserver ||= makeMO(reconcileRecords);
+        flexyObserver.observe(host, FLEXY_OBS);
+        if (force) reconcileLayout(7);
+      }
+      return;
+    }
     flexyObserver?.disconnect();
-    for (const [elm, subscriptions] of mirrorObservers) if (!host?.contains(elm)) releaseMirror(elm, subscriptions);
+    for (const [elm, rec] of mirrorObservers) if (!host?.contains(elm)) releaseMirror(elm, rec);
     for (const panel of panelObservers.keys()) panelChanged(panel);
     flexyHost = host;
     if (!host) return;
-    flexyObserver ||= new MutationObserver(reconcileRecords);
-    flexyObserver.observe(host, { attributeFilter: flexyFilters });
+    flexyObserver ||= makeMO(reconcileRecords);
+    observeWatch(flexyObserver, host, FLEXY_OBS);
     reconcileLayout(7);
   };
-  document.addEventListener("fullscreenchange", () => { if (flexyHost) reconcileLayout(6); });
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && layoutDeferred) {
+
+  on(doc, "fullscreenchange", () => { if (flexyHost && !watchPaused) reconcileLayout(6); });
+  on(doc, "visibilitychange", () => {
+    if (!doc.hidden && layoutDeferred && !watchPaused) {
       layoutDeferred = false;
-      eventMap.fixForTabDisplay(0);
+      fixForTabDisplay(0);
     }
   });
-  const eventMap = {
-    "ceHack": () => {
-      mLoaded.flag |= 2;
-      document.documentElement.setAttribute111("tabview-loaded", mLoaded.makeString());
-      retrieveCE("ytd-watch-flexy").then(eventMap["ytd-watch-flexy::defined"]).catch(console.warn);
-      retrieveCE("ytd-expander").then(eventMap["ytd-expander::defined"]).catch(console.warn);
-      retrieveCE("ytd-watch-next-secondary-results-renderer").then(eventMap["ytd-watch-next-secondary-results-renderer::defined"]).catch(console.warn);
-      retrieveCE("ytd-comments-header-renderer").then(eventMap["ytd-comments-header-renderer::defined"]).catch(console.warn);
-      retrieveCE("ytd-live-chat-frame").then(eventMap["ytd-live-chat-frame::defined"]).catch(console.warn);
-      retrieveCE("ytd-comments").then(eventMap["ytd-comments::defined"]).catch(console.warn);
-      retrieveCE("ytd-engagement-panel-section-list-renderer").then(eventMap["ytd-engagement-panel-section-list-renderer::defined"]).catch(console.warn);
-      retrieveCE("ytd-watch-metadata").then(eventMap["ytd-watch-metadata::defined"]).catch(console.warn);
-      retrieveCE("ytd-playlist-panel-renderer").then(eventMap["ytd-playlist-panel-renderer::defined"]).catch(console.warn);
-      retrieveCE("ytd-expandable-video-description-body-renderer").then(eventMap["ytd-expandable-video-description-body-renderer::defined"]).catch(console.warn);
-    },
-    "fixForTabDisplay": (isResize) => {
-      if (document.hidden) { layoutDeferred = true; return; }
-      bFixForResizedTabLater = false;
-      for (const element of document.querySelectorAll("[io-intersected]")) {
-        const cnt = insp(element);
-        if (element instanceof HTMLElement_ && typeof cnt.calculateCanCollapse === "function") {
-          try {
-            cnt.calculateCanCollapse(true);
-          } catch (e) {
-          }
-        }
+
+  // Per-controller chat iframe readiness waiter; detach/pause/supersede cancels cleanly.
+  const pendingChat = new Map();
+  const pausedChat = new WeakMap();
+  function releaseChat(cnt) {
+    pausedChat.delete(cnt);
+    pendingChat.get(cnt)?.cancel();
+    pendingChat.delete(cnt);
+  }
+
+  function resumeChatRequests() {
+    for (const host of qsa("ytd-live-chat-frame")) {
+      const cnt = insp(host);
+      const request = pausedChat.get(cnt);
+      if (!request) continue;
+      pausedChat.delete(cnt);
+      const frame = cnt.chatframe || cnt.$?.chatframe;
+      if (frame === request.frame && frame.isConnected && cnt.data && !cnt.collapsed) {
+        cnt.urlChangedAsync12(...request.args).catch(console.warn);
       }
-      if (!isResize && lastTab === "#tab-info") {
-        for (const element of document.querySelectorAll("#tab-info ytd-video-description-infocards-section-renderer, #tab-info yt-chip-cloud-renderer, #tab-info ytd-horizontal-card-list-renderer, #tab-info yt-horizontal-list-renderer")) {
-          const cnt = insp(element);
-          if (element instanceof HTMLElement_ && typeof cnt.notifyResize === "function") {
-            try {
-              cnt.notifyResize();
-            } catch (e) {
-            }
-          }
-        }
-        for (const element of document.querySelectorAll("#tab-info ytd-text-inline-expander")) {
-          const cnt = insp(element);
-          if (element instanceof HTMLElement_ && typeof cnt.resize === "function") {
-            cnt.resize(false);
-          }
-          fixInlineExpanderDisplay(cnt);
-        }
+    }
+  }
+
+  function patchChat(cProto) {
+    if (!isFn(cProto.urlChanged) || cProto.urlChanged66 ||
+        cProto.urlChangedAsync12 || cProto.urlChanged.length !== 0) return;
+    cProto.urlChanged66 = cProto.urlChanged;
+    cProto.urlChangedAsync12 = async function(...args) {
+      releaseChat(this);
+      const frame = this.chatframe || this.$?.chatframe;
+      if (!(frame instanceof HTMLIFrameElement) || !this.data || this.collapsed) {
+        return this.urlChanged66(...args);
       }
-      if (!isResize && typeof lastTab === "string" && lastTab.startsWith("#tab-")) {
-        const tabContent = document.querySelector(".tab-content-cld:not(.tab-content-hidden)");
-        if (tabContent) {
-          const renderers = tabContent.querySelectorAll("yt-chip-cloud-renderer");
-          for (const renderer of renderers) {
-            const cnt = insp(renderer);
-            if (typeof cnt.notifyResize === "function") {
-              try {
-                cnt.notifyResize();
-              } catch (e) {
-              }
-            }
-          }
-        }
-      }
-    },
-    "ytd-watch-flexy::defined": (cProto) => {
-      if (!cProto.updateChatLocation498 && typeof cProto.updateChatLocation === "function" && cProto.updateChatLocation.length === 0) {
-        cProto.updateChatLocation498 = cProto.updateChatLocation;
-        cProto.updateChatLocation = updateChatLocation498;
-      }
-      if (!cProto.isTwoColumnsChanged498_ && typeof cProto.isTwoColumnsChanged_ === "function" && cProto.isTwoColumnsChanged_.length === 2) {
-        cProto.isTwoColumnsChanged498_ = cProto.isTwoColumnsChanged_;
-        cProto.isTwoColumnsChanged_ = function(arg1, arg2, ...args) {
-          const r = secondaryInnerFn(() => {
-            const r2 = this.isTwoColumnsChanged498_(arg1, arg2, ...args);
-            return r2;
-          });
-          return r;
-        };
-      }
-      if (!cProto.defaultTwoColumnLayoutChanged498 && typeof cProto.defaultTwoColumnLayoutChanged === "function" && cProto.defaultTwoColumnLayoutChanged.length === 0) {
-        cProto.defaultTwoColumnLayoutChanged498 = cProto.defaultTwoColumnLayoutChanged;
-        cProto.defaultTwoColumnLayoutChanged = function(...args) {
-          const r = secondaryInnerFn(() => {
-            const r2 = this.defaultTwoColumnLayoutChanged498(...args);
-            return r2;
-          });
-          return r;
-        };
-      }
-      if (!cProto.updatePlayerLocation498 && typeof cProto.updatePlayerLocation === "function" && cProto.updatePlayerLocation.length === 0) {
-        cProto.updatePlayerLocation498 = cProto.updatePlayerLocation;
-        cProto.updatePlayerLocation = function(...args) {
-          const r = secondaryInnerFn(() => {
-            const r2 = this.updatePlayerLocation498(...args);
-            return r2;
-          });
-          return r;
-        };
-      }
-      if (!cProto.updateCinematicsLocation498 && typeof cProto.updateCinematicsLocation === "function" && cProto.updateCinematicsLocation.length === 0) {
-        cProto.updateCinematicsLocation498 = cProto.updateCinematicsLocation;
-        cProto.updateCinematicsLocation = function(...args) {
-          const r = secondaryInnerFn(() => {
-            const r2 = this.updateCinematicsLocation498(...args);
-            return r2;
-          });
-          return r;
-        };
-      }
-      if (!cProto.updatePanelsLocation498 && typeof cProto.updatePanelsLocation === "function" && cProto.updatePanelsLocation.length === 0) {
-        cProto.updatePanelsLocation498 = cProto.updatePanelsLocation;
-        cProto.updatePanelsLocation = function(...args) {
-          const r = secondaryInnerFn(() => {
-            const r2 = this.updatePanelsLocation498(...args);
-            return r2;
-          });
-          return r;
-        };
-      }
-      if (!cProto.swatcherooUpdatePanelsLocation498 && typeof cProto.swatcherooUpdatePanelsLocation === "function" && cProto.swatcherooUpdatePanelsLocation.length === 6) {
-        cProto.swatcherooUpdatePanelsLocation498 = cProto.swatcherooUpdatePanelsLocation;
-        cProto.swatcherooUpdatePanelsLocation = function(arg1, arg2, arg3, arg4, arg5, arg6, ...args) {
-          const r = secondaryInnerFn(() => {
-            const r2 = this.swatcherooUpdatePanelsLocation498(arg1, arg2, arg3, arg4, arg5, arg6, ...args);
-            return r2;
-          });
-          return r;
-        };
-      }
-      if (!cProto.updateErrorScreenLocation498 && typeof cProto.updateErrorScreenLocation === "function" && cProto.updateErrorScreenLocation.length === 0) {
-        cProto.updateErrorScreenLocation498 = cProto.updateErrorScreenLocation;
-        cProto.updateErrorScreenLocation = function(...args) {
-          const r = secondaryInnerFn(() => {
-            const r2 = this.updateErrorScreenLocation498(...args);
-            return r2;
-          });
-          return r;
-        };
-      }
-      if (!cProto.updateFullBleedElementLocations498 && typeof cProto.updateFullBleedElementLocations === "function" && cProto.updateFullBleedElementLocations.length === 0) {
-        cProto.updateFullBleedElementLocations498 = cProto.updateFullBleedElementLocations;
-        cProto.updateFullBleedElementLocations = function(...args) {
-          const r = secondaryInnerFn(() => {
-            const r2 = this.updateFullBleedElementLocations498(...args);
-            return r2;
-          });
-          return r;
-        };
-      }
-    },
-    "ytd-watch-next-secondary-results-renderer::defined": (cProto) => {
-      if (!cProto.attached498 && typeof cProto.attached === "function") {
-        cProto.attached498 = cProto.attached;
-        cProto.attached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-watch-next-secondary-results-renderer::attached"]).catch(console.warn);
-          return this.attached498();
-        };
-      }
-      if (!cProto.detached498 && typeof cProto.detached === "function") {
-        cProto.detached498 = cProto.detached;
-        cProto.detached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-watch-next-secondary-results-renderer::detached"]).catch(console.warn);
-          return this.detached498();
-        };
-      }
-      makeInitAttached("ytd-watch-next-secondary-results-renderer");
-    },
-    "ytd-watch-next-secondary-results-renderer::attached": (hostElement) => {
-      if (invalidFlexyParent(hostElement))
+      const host = this.hostElement || this;
+      if (watchPaused) {
+        if (host.isConnected && frame.isConnected) pausedChat.set(this, { frame, args });
         return;
-      DEBUG_5084 && void 0;
-      if (hostElement instanceof Element)
-        hostElement[__attachedSymbol__] = true;
-      if (!(hostElement instanceof HTMLElement_) || !(hostElement.classList.length > 0) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== true)
-        return;
-      if (hostElement instanceof HTMLElement_ && hostElement.matches("#columns #related ytd-watch-next-secondary-results-renderer") && !hostElement.matches("#right-tabs ytd-watch-next-secondary-results-renderer, [hidden] ytd-watch-next-secondary-results-renderer")) {
-        elements.related = hostElement.closest("#related");
-        hostElement.setAttribute111("tyt-videos-list", "");
       }
-    },
-    "ytd-watch-next-secondary-results-renderer::detached": (hostElement) => {
-      DEBUG_5084 && void 0;
-      if (!(hostElement instanceof HTMLElement_) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== false)
-        return;
-      if (hostElement.hasAttribute000("tyt-videos-list")) {
-        elements.related = null;
-        hostElement.removeAttribute000("tyt-videos-list");
-      }
-    },
-    "settingCommentsVideoId": (hostElement) => {
-      if (!(hostElement instanceof HTMLElement_) || !(hostElement.classList.length > 0) || hostElement.closest("noscript"))
-        return;
-      const cnt = insp(hostElement);
-      const commentsArea = elements.comments;
-      if (commentsArea !== hostElement || hostElement.isConnected !== true || cnt.isAttached !== true || !cnt.data || cnt.hidden !== false)
-        return;
-      const ytdFlexyElm = elements.flexy;
-      const ytdFlexyCnt = ytdFlexyElm ? insp(ytdFlexyElm) : null;
-      if (ytdFlexyCnt && ytdFlexyCnt.videoId) {
-        hostElement.setAttribute111("tyt-comments-video-id", ytdFlexyCnt.videoId);
-      } else {
-        hostElement.removeAttribute000("tyt-comments-video-id");
-      }
-    },
-    "checkCommentsShouldBeHidden": (lockId) => {
-      if (lockGet["checkCommentsShouldBeHiddenLock"] !== lockId)
-        return;
-      const commentsArea = elements.comments;
-      const ytdFlexyElm = elements.flexy;
-      if (commentsArea && ytdFlexyElm && !commentsArea.hasAttribute000("hidden")) {
-        const ytdFlexyCnt = insp(ytdFlexyElm);
-        if (typeof ytdFlexyCnt.videoId === "string") {
-          const commentsVideoId = commentsArea.getAttribute("tyt-comments-video-id");
-          if (commentsVideoId && commentsVideoId !== ytdFlexyCnt.videoId) {
-            commentsArea.setAttribute111("hidden", "");
-          }
-        }
-      }
-    },
-    "ytd-comments::defined": (cProto) => {
-      if (!cProto.attached498 && typeof cProto.attached === "function") {
-        cProto.attached498 = cProto.attached;
-        cProto.attached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-comments::attached"]).catch(console.warn);
-          return this.attached498();
+      let cancel;
+      const ready = await new Promise(resolve => {
+        let settled = false;
+        const finish = ok => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          observer.disconnect();
+          resolve(ok);
         };
+        const observer = new IntersectionObserver(entries => {
+          if (entries.some(({ boundingClientRect: r }) => r.width > 0 && r.height > 0)) finish(true);
+        });
+        const timer = setTimeout(() => finish(true), 706);
+        cancel = () => finish(false);
+        pendingChat.set(this, { cancel, frame, args });
+        observer.observe(frame);
+      });
+      if (ready && pendingChat.get(this)?.cancel === cancel) {
+        pendingChat.delete(this);
+        if (!watchPaused && host.isConnected && frame.isConnected) return this.urlChanged66(...args);
       }
-      if (!cProto.detached498 && typeof cProto.detached === "function") {
-        cProto.detached498 = cProto.detached;
-        cProto.detached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-comments::detached"]).catch(console.warn);
-          return this.detached498();
-        };
-      }
-      cProto._createPropertyObserver("data", "_dataChanged498", void 0);
-      cProto._dataChanged498 = function() {
-        Promise.resolve(this.hostElement).then(eventMap["ytd-comments::_dataChanged498"]).catch(console.warn);
+    };
+    cProto.urlChanged = function(...args) { return this.urlChangedAsync12(...args); };
+  }
+
+  function fixForTabDisplay(isResize) {
+    if (doc.hidden) { layoutDeferred = true; return; }
+    bFixForResizedTabLater = false;
+    for (const el of qsa("[io-intersected]")) {
+      try { insp(el).calculateCanCollapse?.(true); } catch {}
+    }
+    if (isResize || !lastTab) return;
+    const active = qs(".tab-content-cld:not(.tab-content-hidden)");
+    if (!active) return;
+    const cards = "ytd-video-description-infocards-section-renderer, yt-chip-cloud-renderer, ytd-horizontal-card-list-renderer, yt-horizontal-list-renderer";
+    for (const node of qsa(lastTab === P_INFO ? cards : "yt-chip-cloud-renderer", active)) {
+      try { insp(node).notifyResize?.(); } catch {}
+    }
+    for (const node of qsa(T_INLINE, active)) {
+      insp(node).resize?.(false);
+      fixInlineExpanderDisplay(insp(node));
+    }
+  }
+
+  function patchFlexy(cProto) {
+    if (!cProto.updateChatLocation498 && isFn(cProto.updateChatLocation) && cProto.updateChatLocation.length === 0) {
+      cProto.updateChatLocation498 = cProto.updateChatLocation;
+      cProto.updateChatLocation = updateChatLocation498;
+    }
+    for (const name of [
+      "isTwoColumnsChanged_", "defaultTwoColumnLayoutChanged", "updatePlayerLocation",
+      "updateCinematicsLocation", "updatePanelsLocation", "swatcherooUpdatePanelsLocation",
+      "updateErrorScreenLocation", "updateFullBleedElementLocations"
+    ]) {
+      const orig = cProto[name];
+      if (isFn(orig)) cProto[name] = function(...args) { return secondaryInnerFn(() => orig.apply(this, args)); };
+    }
+  }
+
+  function onVideosAttached(host) {
+    if (isEl(host) && host.matches(`#columns #related ${T_VIDEOS}`) &&
+        !host.matches(`#right-tabs ${T_VIDEOS}, ${S_HIDDEN} ${T_VIDEOS}`)) {
+      onRelatedProvided(host.closest("#related"));
+      setAttr(host, "tyt-videos-list", "");
+    }
+  }
+
+  function onVideosDetached(host) {
+    if (hasA(host, "tyt-videos-list")) {
+      if (elements.related?.contains(host)) elements.related = null;
+      delA(host, "tyt-videos-list");
+    }
+  }
+
+  function settingCommentsVideoId(host) {
+    if (!isEl(host) || !host.classList.length || host.closest("noscript")) return;
+    const cnt = insp(host);
+    if (elements.comments !== host || !host.isConnected || cnt.isAttached !== true || !cnt.data || cnt.hidden !== false) return;
+    const vid = insp(elements.flexy)?.videoId;
+    if (vid) setAttr(host, A_CM_VID, vid);
+    else delA(host, A_CM_VID);
+  }
+
+  function checkCommentsShouldBeHidden() {
+    const { comments: cm, flexy } = elements;
+    if (!cm || !flexy || hasA(cm, A_HIDDEN)) return;
+    const vid = insp(flexy).videoId;
+    const cVid = typeof vid === "string" && getA(cm, A_CM_VID);
+    if (cVid && cVid !== vid) setAttr(cm, A_HIDDEN, "");
+  }
+
+  function onCommentsDataChanged([host, passedData]) {
+    if (!host || !hasA(host, A_CM_AREA)) return;
+    const contents = (passedData ?? insp(host)?.data)?.contents;
+    const status = contents?.length === 1 && contents[0]?.messageRenderer ? 2
+      : contents?.length >= 1 && contents[0]?.commentThreadRenderer ? 1 : 0;
+    if (status) setAttr(host, A_CM_STATUS, status);
+    else delA(host, A_CM_STATUS);
+    deferRun(settingCommentsVideoId, host);
+  }
+
+  function patchComments(cProto) {
+    cProto._createPropertyObserver?.("data", "_dataChanged498", void 0);
+    cProto._dataChanged498 = function(data) {
+      deferRun(onCommentsDataChanged, [this.hostElement || this, data]);
+    };
+  }
+
+  function onCommentsAttached(host) {
+    if (!host || host.id !== "comments") return;
+    if (elements.comments !== host) aoComment.disconnect();
+    elements.comments = host;
+    deferRun(settingCommentsVideoId, host);
+    observeWatch(aoComment, host, CM_OBS);
+    setAttr(host, A_CM_AREA, "");
+    syncCommentsTab(host, true);
+  }
+
+  function onCommentsDetached(host) {
+    if (!hasA(host, A_CM_AREA)) return;
+    delA(host, A_CM_AREA);
+    if (elements.comments !== host) return;
+    aoComment.disconnect();
+    elements.comments = null;
+    qs(S_CM_BTN)?.classList.add(C_BTN_HIDDEN);
+    schedule(removeKeepCommentsScroller);
+  }
+
+  function patchCommentsHeader(cProto) {
+    if (!cProto.dataChanged498 && isFn(cProto.dataChanged)) {
+      cProto.dataChanged498 = cProto.dataChanged;
+      cProto.dataChanged = function() {
+        deferRun(onCommentsHeaderDataChanged, this.hostElement || this);
+        return this.dataChanged498();
       };
-      makeInitAttached("ytd-comments");
-    },
-    "ytd-comments::_dataChanged498": (hostElement) => {
-      if (!hostElement.hasAttribute000("tyt-comments-area"))
-        return;
-      let commentsDataStatus = 0;
-      const cnt = insp(hostElement);
-      const data = cnt ? cnt.data : null;
-      const contents = data ? data.contents : null;
-      if (data) {
-        if (contents && contents.length === 1 && contents[0].messageRenderer) {
-          commentsDataStatus = 2;
-        }
-        if (contents && contents.length > 1 && contents[0].commentThreadRenderer) {
-          commentsDataStatus = 1;
-        }
+    }
+  }
+
+  function onCommentsHeaderAttached(host) {
+    if (!host?.classList.contains("ytd-item-section-renderer")) return;
+    if (host === qs(`[${A_CM_AREA}] ${T_CM_HDR}`) || host.parentNode?.querySelector?.(`[${A_H_FIELD}]`)) {
+      setAttr(host, A_H_FIELD, "");
+    }
+  }
+
+  function onCommentsHeaderDetached(host) {
+    if (host === headerHost) {
+      headerMutationObserver?.disconnect();
+      headerHost = headerParent = null;
+    }
+    if (hasA(host, A_CM_CNT)) {
+      delA(host, A_CM_CNT);
+      const cmCount = qs("#tyt-cm-count");
+      if (cmCount && !qs(`${P_COMMENTS} ${T_CM_HDR}[${A_CM_CNT}]`)) cmCount.textContent = "";
+    }
+    delA(host, A_H_FIELD);
+  }
+
+  function onCommentsHeaderDataChanged(host) {
+    if (!isEl(host) || !host.classList.length || host.closest("noscript")) return;
+    const isTarget = (insp(host) && host.closest(P_COMMENTS) && qs(`${P_COMMENTS} ${T_CM_HDR}`) === host) ||
+      !!host.parentNode?.querySelector?.(`[${A_H_FIELD}]`);
+    if (isTarget) {
+      setAttr(host, A_H_FIELD, "");
+      if (elements.flexy) delA(elements.flexy, A_CM_DISABLED);
+    }
+    if (hasA(host, A_H_FIELD) && host.isConnected) {
+      headerMutationObserver ||= makeMO(queueHeaderUpdate);
+      headerHost = host;
+      if (headerParent !== host.parentNode) {
+        headerMutationObserver.disconnect();
+        headerParent = host.parentNode;
+        observeWatch(headerMutationObserver, headerParent, { childList: true });
       }
-      if (commentsDataStatus) {
-        hostElement.setAttribute111("tyt-comments-data-status", commentsDataStatus);
-      } else {
-        hostElement.removeAttribute000("tyt-comments-data-status");
-      }
-      Promise.resolve(hostElement).then(eventMap["settingCommentsVideoId"]).catch(console.warn);
-    },
-    "ytd-comments::attached": async (hostElement) => {
-      if (invalidFlexyParent(hostElement))
-        return;
-      DEBUG_5084 && void 0;
-      if (hostElement instanceof Element)
-        hostElement[__attachedSymbol__] = true;
-      if (!(hostElement instanceof HTMLElement_) || !(hostElement.classList.length > 0) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== true)
-        return;
-      if (!hostElement || hostElement.id !== "comments")
-        return;
-      if (elements.comments !== hostElement)
-        aoComment.disconnect();
-      elements.comments = hostElement;
-      Promise.resolve(hostElement).then(eventMap["settingCommentsVideoId"]).catch(console.warn);
-      aoComment.observe(hostElement, { attributeFilter: ["hidden", "tyt-comments-video-id", "tyt-comments-data-status"] });
-      hostElement.setAttribute111("tyt-comments-area", "");
-      const lockId = lockSet["rightTabReadyLock02"];
-      await rightTabsProvidedPromise.then();
-      if (lockGet["rightTabReadyLock02"] !== lockId)
-        return;
-      if (elements.comments !== hostElement)
-        return;
-      if (hostElement.isConnected === false)
-        return;
-      DEBUG_5085 && void 0;
-      if (hostElement && !hostElement.closest("#right-tabs")) {
-        document.querySelector("#tab-comments").assignChildren111(null, hostElement, null);
-      } else {
-        Promise.resolve(lockSet["removeKeepCommentsScrollerLock"]).then(removeKeepCommentsScroller).catch(console.warn);
-      }
-      const shouldTabVisible = !hostElement.closest("[hidden]");
-      document.querySelector('[tyt-tab-content="#tab-comments"]').classList.toggle("tab-btn-hidden", !shouldTabVisible);
-      switchToDefaultCommentsTab();
-    },
-    "ytd-comments::detached": (hostElement) => {
-      DEBUG_5084 && void 0;
-      if (!(hostElement instanceof HTMLElement_) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== false)
-        return;
-      if (hostElement.hasAttribute000("tyt-comments-area")) {
-        hostElement.removeAttribute000("tyt-comments-area");
-        if (elements.comments !== hostElement)
-          return;
-        aoComment.disconnect();
-        elements.comments = null;
-        document.querySelector('[tyt-tab-content="#tab-comments"]')?.classList.add("tab-btn-hidden");
-        Promise.resolve(lockSet["removeKeepCommentsScrollerLock"]).then(removeKeepCommentsScroller).catch(console.warn);
-      }
-    },
-    "ytd-comments-header-renderer::defined": (cProto) => {
-      if (!cProto.attached498 && typeof cProto.attached === "function") {
-        cProto.attached498 = cProto.attached;
-        cProto.attached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-comments-header-renderer::attached"]).catch(console.warn);
-          Promise.resolve(this.hostElement).then(eventMap["ytd-comments-header-renderer::dataChanged"]).catch(console.warn);
-          return this.attached498();
-        };
-      }
-      if (!cProto.detached498 && typeof cProto.detached === "function") {
-        cProto.detached498 = cProto.detached;
-        cProto.detached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-comments-header-renderer::detached"]).catch(console.warn);
-          return this.detached498();
-        };
-      }
-      if (!cProto.dataChanged498 && typeof cProto.dataChanged === "function") {
-        cProto.dataChanged498 = cProto.dataChanged;
-        cProto.dataChanged = function() {
-          Promise.resolve(this.hostElement).then(eventMap["ytd-comments-header-renderer::dataChanged"]).catch(console.warn);
-          return this.dataChanged498();
-        };
-      }
-      makeInitAttached("ytd-comments-header-renderer");
-    },
-    "ytd-comments-header-renderer::attached": (hostElement) => {
-      if (invalidFlexyParent(hostElement))
-        return;
-      DEBUG_5084 && void 0;
-      if (hostElement instanceof Element)
-        hostElement[__attachedSymbol__] = true;
-      if (!(hostElement instanceof HTMLElement_) || !(hostElement.classList.length > 0) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== true)
-        return;
-      if (!hostElement || !hostElement.classList.contains("ytd-item-section-renderer"))
-        return;
-      const targetElement = document.querySelector("[tyt-comments-area] ytd-comments-header-renderer");
-      if (hostElement === targetElement) {
-        hostElement.setAttribute111("tyt-comments-header-field", "");
-      } else {
-        const parentNode = hostElement.parentNode;
-        if (parentNode instanceof HTMLElement_ && parentNode.querySelector("[tyt-comments-header-field]")) {
-          hostElement.setAttribute111("tyt-comments-header-field", "");
-        }
-      }
-    },
-    "ytd-comments-header-renderer::detached": (hostElement) => {
-      DEBUG_5084 && void 0;
-      if (!(hostElement instanceof HTMLElement_) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== false)
-        return;
-      if (hostElement === headerHost) {
-        headerMutationObserver?.disconnect();
-        headerHost = headerParent = null;
-      }
-      if (hostElement.hasAttribute000("field-of-cm-count")) {
-        hostElement.removeAttribute000("field-of-cm-count");
-        const cmCount = document.querySelector("#tyt-cm-count");
-        if (cmCount && !document.querySelector("#tab-comments ytd-comments-header-renderer[field-of-cm-count]")) {
-          cmCount.textContent = "";
-        }
-      }
-      if (hostElement.hasAttribute000("tyt-comments-header-field")) {
-        hostElement.removeAttribute000("tyt-comments-header-field");
-      }
-    },
-    "ytd-comments-header-renderer::dataChanged": (hostElement) => {
-      if (!(hostElement instanceof HTMLElement_) || !(hostElement.classList.length > 0) || hostElement.closest("noscript"))
-        return;
-      const ytdFlexyElm = elements.flexy;
-      let b = false;
-      const cnt = insp(hostElement);
-      if (cnt && hostElement.closest("#tab-comments") && document.querySelector("#tab-comments ytd-comments-header-renderer") === hostElement) {
-        b = true;
-      } else if (hostElement instanceof HTMLElement_ && hostElement.parentNode instanceof HTMLElement_ && hostElement.parentNode.querySelector("[tyt-comments-header-field]")) {
-        b = true;
-      }
-      if (b) {
-        hostElement.setAttribute111("tyt-comments-header-field", "");
-        ytdFlexyElm && ytdFlexyElm.removeAttribute000("tyt-comment-disabled");
-      }
-      if (hostElement.hasAttribute000("tyt-comments-header-field") && hostElement.isConnected === true) {
-        if (!headerMutationObserver) {
-          headerMutationObserver = new MutationObserver(queueHeaderUpdate);
-        }
-        headerHost = hostElement;
-        if (headerParent !== hostElement.parentNode) {
-          headerMutationObserver.disconnect();
-          headerParent = hostElement.parentNode;
-          headerMutationObserver.observe(headerParent, { childList: true });
-        }
-        queueHeaderUpdate();
-      }
-    },
-    "ytd-comments-header-renderer::deferredCounterUpdate": () => {
-      const nodes = document.querySelectorAll("#tab-comments ytd-comments-header-renderer[class]");
-      if (nodes.length === 1) {
-        const hostElement = nodes[0];
-        const cnt = insp(hostElement);
-        const data = cnt.data;
-        if (!data)
-          return;
-        let ez = "";
-        if (data.commentsCount && data.commentsCount.runs && data.commentsCount.runs.length >= 1) {
-          let max = -1;
-          const z = data.commentsCount.runs.map((e) => {
-            let c = e.text.replace(/\D+/g, "").length;
-            if (c > max)
-              max = c;
-            return [e.text, c];
-          }).filter((a) => a[1] === max);
-          if (z.length >= 1) {
-            ez = z[0][0];
-          }
-        } else if (data.countText && data.countText.runs && data.countText.runs.length >= 1) {
-          let max = -1;
-          const z = data.countText.runs.map((e) => {
-            let c = e.text.replace(/\D+/g, "").length;
-            if (c > max)
-              max = c;
-            return [e.text, c];
-          }).filter((a) => a[1] === max);
-          if (z.length >= 1) {
-            ez = z[0][0];
-          }
-        }
-        const cmCount = document.querySelector("#tyt-cm-count");
-        if (ez) {
-          hostElement.setAttribute111("field-of-cm-count", "");
-          if (cmCount && cmCount.textContent !== ez.trim()) cmCount.textContent = ez.trim();
-        } else {
-          hostElement.removeAttribute000("field-of-cm-count");
-          cmCount && (cmCount.textContent = "");
-        }
-      }
-    },
-    "ytd-expander::defined": (cProto) => {
-      if (!cProto.attached498 && typeof cProto.attached === "function") {
-        cProto.attached498 = cProto.attached;
-        cProto.attached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-expander::attached"]).catch(console.warn);
-          return this.attached498();
-        };
-      }
-      if (!cProto.detached498 && typeof cProto.detached === "function") {
-        cProto.detached498 = cProto.detached;
-        cProto.detached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-expander::detached"]).catch(console.warn);
-          return this.detached498();
-        };
-      }
-      if (!cProto.calculateCanCollapse498 && typeof cProto.calculateCanCollapse === "function") {
-        cProto.calculateCanCollapse498 = cProto.calculateCanCollapse;
-        cProto.calculateCanCollapse = funcCanCollapse;
-      }
-      if (!cProto.childrenChanged498 && typeof cProto.childrenChanged === "function") {
-        cProto.childrenChanged498 = cProto.childrenChanged;
-        cProto.childrenChanged = function() {
-          Promise.resolve(this.hostElement).then(eventMap["ytd-expander::childrenChanged"]).catch(console.warn);
-          return this.childrenChanged498();
-        };
-      }
-      makeInitAttached("ytd-expander");
-    },
-    "ytd-expander::childrenChanged": (hostElement) => {
-      if (hostElement instanceof Node && hostElement.hasAttribute000("hidden") && hostElement.hasAttribute000("tyt-main-info") && hostElement.firstElementChild) {
-        hostElement.removeAttribute("hidden");
-      }
-    },
-    "ytd-expandable-video-description-body-renderer::defined": (cProto) => {
-      if (!cProto.attached498 && typeof cProto.attached === "function") {
-        cProto.attached498 = cProto.attached;
-        cProto.attached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-expandable-video-description-body-renderer::attached"]).catch(console.warn);
-          return this.attached498();
-        };
-      }
-      if (!cProto.detached498 && typeof cProto.detached === "function") {
-        cProto.detached498 = cProto.detached;
-        cProto.detached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-expandable-video-description-body-renderer::detached"]).catch(console.warn);
-          return this.detached498();
-        };
-      }
-      makeInitAttached("ytd-expandable-video-description-body-renderer");
-    },
-    "ytd-expandable-video-description-body-renderer::attached": async (hostElement) => {
-      if (hostElement instanceof HTMLElement_ && isPageDOM(hostElement, "[tyt-info-renderer]") && !hostElement.matches("[tyt-main-info]")) {
-        elements.infoExpander = hostElement;
-        infoExpanderElementProvidedPromise.resolve();
-        hostElement.setAttribute111("tyt-main-info", "");
-        if (plugin.autoExpandInfoDesc.toUse) {
-          plugin.autoExpandInfoDesc.onMainInfoSet(hostElement);
-        }
-        const lockId = lockSet["rightTabReadyLock03"];
-        await rightTabsProvidedPromise.then();
-        if (lockGet["rightTabReadyLock03"] !== lockId)
-          return;
-        if (elements.infoExpander !== hostElement)
-          return;
-        if (hostElement.isConnected === false)
-          return;
-        elements.infoExpander.classList.add("tyt-main-info");
-        const infoExpander = elements.infoExpander;
-        const inlineExpanderElm = infoExpander.querySelector("ytd-text-inline-expander");
-        if (inlineHost !== inlineExpanderElm) {
-          inlineObserver?.disconnect();
-          inlineHost = inlineExpanderElm;
-          if (inlineHost) {
-            const update = () => {
-              if (inlineHost !== inlineExpanderElm || elements.infoExpander !== hostElement) return;
-              sessionStorage.__$tmp_UseAutoExpandInfoDesc$__ = inlineHost.hasAttribute("is-expanded") ? "1" : "";
-              fixInlineExpanderMethods(insp(inlineHost));
-            };
-            inlineObserver = new MutationObserver(update);
-            inlineObserver.observe(inlineHost, { attributeFilter: ["is-expanded", "hidden"], subtree: true });
-            update();
-            const cnt = insp(inlineExpanderElm);
-            if (cnt)
-              fixInlineExpanderDisplay(cnt);
-          }
-        }
-        if (infoExpander && !infoExpander.closest("#right-tabs")) {
-          document.querySelector("#tab-info").assignChildren111(null, infoExpander, null);
-        } else {
-          if (document.querySelector('[tyt-tab-content="#tab-info"]')) {
-            const shouldTabVisible = elements.infoExpander && elements.infoExpander.closest("#tab-info");
-            document.querySelector('[tyt-tab-content="#tab-info"]').classList.toggle("tab-btn-hidden", !shouldTabVisible);
-          }
-        }
-        Promise.resolve(lockSet["infoFixLock"]).then(infoFix).catch(console.warn);
-      }
-      DEBUG_5084 && void 0;
-      if (hostElement instanceof Element)
-        hostElement[__attachedSymbol__] = true;
-      if (!(hostElement instanceof HTMLElement_) || !(hostElement.classList.length > 0) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== true)
-        return;
-      if (isPageDOM(hostElement, "#tab-info [tyt-main-info]")) {
-      } else if (!hostElement.closest("#tab-info")) {
-        const bodyRenderer = hostElement;
-        let bodyRendererNew = document.querySelector("ytd-expandable-video-description-body-renderer[tyt-info-renderer]");
-        if (!bodyRendererNew) {
-          bodyRendererNew = document.createElement("ytd-expandable-video-description-body-renderer");
-          bodyRendererNew.setAttribute("tyt-info-renderer", "");
-          nsTemplateObtain().appendChild(bodyRendererNew);
-        }
-        const cnt = insp(bodyRendererNew);
-        cnt.data = Object.assign({}, insp(bodyRenderer).data);
-        const inlineExpanderElm = bodyRendererNew.querySelector("ytd-text-inline-expander");
-        const inlineExpanderCnt = insp(inlineExpanderElm);
-        fixInlineExpanderMethods(inlineExpanderCnt);
-        elements.infoExpanderRendererBack = bodyRenderer;
-        elements.infoExpanderRendererFront = bodyRendererNew;
-        bodyRenderer.setAttribute("tyt-info-renderer-back", "");
-        bodyRendererNew.setAttribute("tyt-info-renderer-front", "");
-      }
-    },
-    "ytd-expandable-video-description-body-renderer::detached": async (hostElement) => {
-      if (!(hostElement instanceof HTMLElement_) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== false)
-        return;
-      if (hostElement.hasAttribute000("tyt-main-info")) {
-        DEBUG_5084 && void 0;
-        if (elements.infoExpander === hostElement) {
-          elements.infoExpander = null;
-          inlineObserver?.disconnect();
-          inlineHost = null;
-          plugin.autoExpandInfoDesc.mo?.disconnect();
-        }
-        hostElement.removeAttribute000("tyt-main-info");
-      }
-    },
-    "ytd-expander::attached": async (hostElement) => {
-      if (invalidFlexyParent(hostElement))
-        return;
-      if (hostElement instanceof Element)
-        hostElement[__attachedSymbol__] = true;
-      if (!(hostElement instanceof HTMLElement_) || !(hostElement.classList.length > 0) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== true)
-        return;
-      if (hostElement instanceof HTMLElement_ && hostElement.matches("[tyt-comments-area] #contents ytd-expander#expander") && !hostElement.matches("[hidden] ytd-expander#expander")) {
-        hostElement.setAttribute111("tyt-content-comment-entry", "");
-        ioComment.observe(hostElement);
-      }
-    },
-    "ytd-expander::detached": (hostElement) => {
-      if (!(hostElement instanceof HTMLElement_) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== false)
-        return;
-      if (hostElement.hasAttribute000("tyt-content-comment-entry")) {
-        ioComment.unobserve(hostElement);
-        hostElement.removeAttribute000("tyt-content-comment-entry");
-      } else if (hostElement.hasAttribute000("tyt-main-info")) {
-        DEBUG_5084 && void 0;
-        if (elements.infoExpander === hostElement) {
-          elements.infoExpander = null;
-          inlineObserver?.disconnect();
-          inlineHost = null;
-          plugin.autoExpandInfoDesc.mo?.disconnect();
-        }
-        hostElement.removeAttribute000("tyt-main-info");
-      }
-    },
-    "ytd-live-chat-frame::defined": (cProto) => {
-      let lastDomAction = 0;
-      if (!cProto.attached498 && typeof cProto.attached === "function") {
-        cProto.attached498 = cProto.attached;
-        cProto.attached = function() {
-          lastDomAction = Date.now();
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-live-chat-frame::attached"]).catch(console.warn);
-          return this.attached498();
-        };
-      }
-      if (!cProto.detached498 && typeof cProto.detached === "function") {
-        cProto.detached498 = cProto.detached;
-        cProto.detached = function() {
-          lastDomAction = Date.now();
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-live-chat-frame::detached"]).catch(console.warn);
-          return this.detached498();
-        };
-      }
-      if (typeof cProto.urlChanged === "function" && !cProto.urlChanged66 && !cProto.urlChangedAsync12 && cProto.urlChanged.length === 0) {
-        cProto.urlChanged66 = cProto.urlChanged;
-        let ath = 0;
-        cProto.urlChangedAsync12 = async function() {
-          await this.__urlChangedAsyncT689__;
-          const t = ath = (ath & 1073741823) + 1;
-          const chatframe = this.chatframe || (this.$ || 0).chatframe || 0;
-          if (chatframe instanceof HTMLIFrameElement) {
-            if (chatframe.contentDocument === null) {
-              await Promise.resolve("#").catch(console.warn);
-              if (t !== ath)
-                return;
+      queueHeaderUpdate();
+    }
+  }
+
+  function deferredCounterUpdate() {
+    const nodes = qsa(`${P_COMMENTS} ${T_CM_HDR}[class]`);
+    if (nodes.length !== 1) return;
+    const host = nodes[0];
+    const data = insp(host).data;
+    if (!data) return;
+    const runs = data.commentsCount?.runs?.length ? data.commentsCount.runs : data.countText?.runs || [];
+    let best = "";
+    let digits = -1;
+    for (const { text } of runs) {
+      const count = text.replace(/\D/g, "").length;
+      if (count > digits) { digits = count; best = text; }
+    }
+    const cmCount = qs("#tyt-cm-count");
+    if (best) {
+      setAttr(host, A_CM_CNT, "");
+      if (cmCount && cmCount.textContent !== best.trim()) cmCount.textContent = best.trim();
+    } else {
+      delA(host, A_CM_CNT);
+      if (cmCount) cmCount.textContent = "";
+    }
+  }
+
+  function patchExpander(cProto) {
+    if (!cProto.calculateCanCollapse498 && isFn(cProto.calculateCanCollapse)) {
+      cProto.calculateCanCollapse498 = cProto.calculateCanCollapse;
+      cProto.calculateCanCollapse = funcCanCollapse;
+    }
+    if (!cProto.childrenChanged498 && isFn(cProto.childrenChanged)) {
+      cProto.childrenChanged498 = cProto.childrenChanged;
+      cProto.childrenChanged = function() {
+        deferRun(onExpanderChildrenChanged, this.hostElement || this);
+        return this.childrenChanged498();
+      };
+    }
+  }
+
+  function onExpanderChildrenChanged(host) {
+    if (host instanceof Node && hasA(host, A_HIDDEN) && hasA(host, A_MAIN_INFO) && host.firstElementChild) {
+      delA(host, A_HIDDEN);
+    }
+  }
+
+  function onExpanderAttached(host) {
+    if (isEl(host) && host.matches(`[${A_CM_AREA}] #contents ${T_EXP}#expander`) &&
+        !host.matches(`${S_HIDDEN} ${T_EXP}#expander`)) {
+      setAttr(host, A_CM_ENTRY, "");
+      observeWatch(ioComment, host);
+    }
+  }
+
+  function onExpanderDetached(host) {
+    if (hasA(host, A_CM_ENTRY)) {
+      ioComment.unobserve(host);
+      delA(host, A_CM_ENTRY);
+    }
+  }
+
+  const expansionKey = "__$tmp_UseAutoExpandInfoDesc$__";
+  async function onDescBodyAttached(host) {
+    if (isEl(host) && isPageDOM(host, "[tyt-info-renderer]") && !hasA(host, A_MAIN_INFO)) {
+      elements.infoExpander = host;
+      infoExpanderElementProvidedPromise.resolve();
+      setAttr(host, A_MAIN_INFO, "");
+      const lockId = infoReady = Symbol();
+      await rightTabsProvidedPromise;
+      if (infoReady !== lockId || elements.infoExpander !== host || !host.isConnected) return;
+      host.classList.add(A_MAIN_INFO);
+      const inlineExp = qs(T_INLINE, host);
+      if (inlineHost !== inlineExp) {
+        inlineObserver?.disconnect();
+        inlineHost = inlineExp;
+        if (inlineHost) {
+          const cnt = insp(inlineHost);
+          if (readStore("sessionStorage", expansionKey) && !cnt.isExpanded) setExpand(cnt);
+          fixInlineExpanderMethods(cnt);
+          fixInlineExpanderDisplay(cnt);
+          inlineObserver = makeMO(records => {
+            if (inlineHost !== inlineExp || elements.infoExpander !== host) return;
+            if (records.some(r => r.target === inlineHost && r.attributeName === A_IS_EXP)) {
+              writeStore("sessionStorage", expansionKey, hasA(inlineHost, A_IS_EXP) ? "1" : "");
             }
-            await new Promise((resolve) => setTimeout_(resolve, 1)).catch(console.warn);
-            if (t !== ath)
-              return;
-            const isBlankPage = !this.data || this.collapsed;
-            await new Promise((resolve) => {
-              const finish = () => {
-                clearTimeout(timer);
-                observer.disconnect();
-                resolve();
-              };
-              const observer = new IntersectionObserver((entries) => {
-                if (isBlankPage || entries.some(({ boundingClientRect }) => boundingClientRect.width > 0 && boundingClientRect.height > 0))
-                  finish();
-              });
-              const timer = setTimeout_(finish, 706);
-              observer.observe(chatframe);
-            });
-            if (t !== ath)
-              return;
-          }
-          this.urlChanged66();
-        };
-        cProto.urlChanged = function() {
-          const t = this.__urlChangedAsyncT688__ = (this.__urlChangedAsyncT688__ & 1073741823) + 1;
-          nextBrowserTick(() => {
-            if (t !== this.__urlChangedAsyncT688__)
-              return;
-            this.urlChangedAsync12();
+            const cur = insp(inlineHost);
+            if (readStore("sessionStorage", expansionKey) && !cur.isExpanded) setExpand(cur);
+            fixInlineExpanderMethods(cur);
           });
-        };
-      }
-      makeInitAttached("ytd-live-chat-frame");
-    },
-    "ytd-live-chat-frame::attached": async (hostElement) => {
-      if (invalidFlexyParent(hostElement))
-        return;
-      DEBUG_5084 && void 0;
-      if (hostElement instanceof Element)
-        hostElement[__attachedSymbol__] = true;
-      if (!(hostElement instanceof HTMLElement_) || !(hostElement.classList.length > 0) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== true)
-        return;
-      if (!hostElement || hostElement.id !== "chat")
-        return;
-      const lockId = lockSet["ytdLiveAttachedLock"];
-      const chatElem = await getGeneralChatElement();
-      if (lockGet["ytdLiveAttachedLock"] !== lockId)
-        return;
-      if (chatElem === hostElement && hostElement.isConnected) {
-        if (elements.chat !== chatElem)
-          aoChat.disconnect();
-        elements.chat = chatElem;
-        aoChat.observe(chatElem, { attributeFilter: ["collapsed", "tyt-active-chat-frame"] });
-        const isFlexyReady = elements.flexy instanceof Element;
-        chatElem.setAttribute111("tyt-active-chat-frame", isFlexyReady ? "CF" : "C");
-        const chatContainer = chatElem ? chatElem.closest("#chat-container") || chatElem : null;
-        if (chatContainer && !chatContainer.hasAttribute000("tyt-chat-container")) {
-          for (const p2 of document.querySelectorAll("[tyt-chat-container]")) {
-            p2.removeAttribute000("tyt-chat-container");
-          }
-          chatContainer.setAttribute111("tyt-chat-container", "");
+          observeWatch(inlineObserver, inlineHost, INLINE_OBS);
         }
-        const cnt = insp(hostElement);
-        const q = cnt.__urlChangedAsyncT688__;
-        const p = cnt.__urlChangedAsyncT689__ = new PromiseExternal();
-        setTimeout_(() => {
-          if (p !== cnt.__urlChangedAsyncT689__)
-            return;
-          if (cnt.isAttached === true && hostElement.isConnected === true) {
-            p.resolve();
-            if (q === cnt.__urlChangedAsyncT688__) {
-              cnt.urlChanged();
-            }
-          }
-        }, 320);
-        Promise.resolve(lockSet["layoutFixLock"]).then(layoutFix);
+      }
+      if (!host.closest("#right-tabs")) place(qs(P_INFO), host);
+      else qs(`[${A_TAB_CONTENT}="${P_INFO}"]`)?.classList.toggle(C_BTN_HIDDEN, !elements.infoExpander?.closest(P_INFO));
+      schedule(infoFix);
+    }
+    if (!isEl(host) || !host.classList.length || host.closest("noscript") || !host.isConnected) return;
+    if (!isPageDOM(host, `${P_INFO} [${A_MAIN_INFO}]`) && !host.closest(P_INFO)) {
+      let mirror = qs(`${T_DESC}[tyt-info-renderer]`);
+      if (!mirror) {
+        mirror = htmlElm(T_DESC, { "tyt-info-renderer": "" });
+        nsTemplateObtain()?.appendChild(mirror);
+      }
+      insp(mirror).data = { ...insp(host).data };
+      fixInlineExpanderMethods(insp(qs(T_INLINE, mirror)));
+      elements.infoExpanderRendererBack = host;
+      elements.infoExpanderRendererFront = mirror;
+      host.setAttribute("tyt-info-renderer-back", "");
+      mirror.setAttribute("tyt-info-renderer-front", "");
+    }
+  }
+
+  function onDescBodyDetached(host) {
+    if (!hasA(host, A_MAIN_INFO)) return;
+    if (elements.infoExpander === host) {
+      elements.infoExpander = null;
+      inlineObserver?.disconnect();
+      inlineHost = null;
+    }
+    delA(host, A_MAIN_INFO);
+  }
+
+  function onChatAttached(host) {
+    if (!host || host.id !== "chat" || !host.isConnected) return;
+    if (qs(`#columns.style-scope.${T_FLEXY} ${S_CHAT}`) !== host) return;
+    if (elements.chat !== host) aoChat.disconnect();
+    elements.chat = host;
+    observeWatch(aoChat, host, CHAT_OBS);
+    setAttr(host, A_CHAT_ACTIVE, elements.flexy instanceof Element ? "CF" : "C");
+    const container = host.closest("#chat-container") || host;
+    if (container && !hasA(container, "tyt-chat-container")) {
+      for (const prev of qsa("[tyt-chat-container]")) delA(prev, "tyt-chat-container");
+      setAttr(container, "tyt-chat-container", "");
+    }
+    schedule(aoChatAttrChangeFn);
+    schedule(layoutFix);
+  }
+
+  function onChatDetached(host) {
+    releaseChat(insp(host));
+    if (!hasA(host, A_CHAT_ACTIVE)) return;
+    delA(host, A_CHAT_ACTIVE);
+    if (elements.chat !== host) return;
+    aoChat.disconnect();
+    elements.chat = null;
+    if (elements.flexy) {
+      delA(elements.flexy, "tyt-chat-collapsed");
+      setAttr(elements.flexy, "tyt-chat", "");
+    }
+  }
+
+  const egmSel = `#panels.${T_FLEXY} > ${T_EGM}`;
+  function bindEgmPanelTarget(host) {
+    if (!host.isConnected || !host.matches(`${egmSel}[${A_TID}][${A_VIS}]`)) return;
+    setAttr(host, "tyt-egm-panel", "");
+    panelChanged(host);
+    if (panelObservers.has(host)) return;
+    const obs = makeMO(() => panelChanged(host));
+    panelObservers.set(host, obs);
+    observeWatch(obs, host, PANEL_OBS);
+  }
+
+  function onEgmPanelAttached(host, immediate = false) {
+    if (!host.matches(egmSel)) return;
+    if (!hasA(host, A_TID) && getA(host, A_VIS)?.includes("ENGAGEMENT_PANEL_VISIBILITY_")) {
+      host.setAttribute(A_TID, "tid051-" + crypto.randomUUID());
+    }
+    if (hasA(host, A_TID) && hasA(host, A_VIS)) {
+      if (immediate) bindEgmPanelTarget(host);
+      else deferRun(bindEgmPanelTarget, host);
+    } else {
+      host.setAttribute("tyt-egm-panel-jclmd", "");
+      if (!pendingPanels.has(host)) {
+        const obs = makeMO(() => {
+          if (!hasA(host, A_TID) || !hasA(host, A_VIS)) return;
+          releasePendingPanel(host);
+          bindEgmPanelTarget(host);
+        });
+        pendingPanels.set(host, obs);
+        observeWatch(obs, host, PEND_OBS);
+      }
+    }
+  }
+
+  function onEgmPanelDetached(host) {
+    if (hasA(host, "tyt-egm-panel")) {
+      panelObservers.get(host)?.disconnect();
+      panelObservers.delete(host);
+      changedPanels.delete(host);
+      visiblePanels.delete(host);
+      delA(host, "tyt-egm-panel");
+      schedule(updateEgmPanels);
+    } else if (hasA(host, "tyt-egm-panel-jclmd")) {
+      releasePendingPanel(host);
+    }
+  }
+
+  function onPlaylistAttached(host) {
+    if (elements.playlist !== host) aoPlayList.disconnect();
+    elements.playlist = host;
+    observeWatch(aoPlayList, host, LIST_OBS);
+    schedule(aoPlayListAttrChangeFn);
+  }
+
+  function onPlaylistDetached(host) {
+    if (elements.playlist === host) {
+      aoPlayList.disconnect();
+      elements.playlist = null;
+      schedule(aoPlayListAttrChangeFn);
+    }
+  }
+
+  function onRelatedProvided(target) {
+    if (!target || target.closest(S_HIDDEN)) return;
+    elements.related = target;
+    videosElementProvidedPromise.resolve();
+    if (isRightTabsInserted && !watchPaused) reconcileLayout(6);
+  }
+
+  function refreshSecondaryInner() {
+    const flexy = elements.flexy;
+    if (flexy?.matches(`${T_FLEXY}[theater][full-bleed-player]:not([full-bleed-no-max-width-columns])`)) {
+      setAttr(flexy, "full-bleed-no-max-width-columns", "");
+    }
+    mountTabs();
+  }
+
+  function twoColumnChanged10() {
+    for (const cont of qsa(`#tab-videos ${T_VIDEOS} ytd-continuation-item-renderer`)) {
+      if (cont.closest(S_HIDDEN)) continue;
+      const cnt = insp(cont);
+      if (cnt.showButton === true) {
+        cnt.showButton = false;
+        (cnt.ytRendererBehavior || cnt).invalidate?.(false);
+      }
+    }
+  }
+
+  function tabsStatusCorrection() {
+    const flexy = elements.flexy;
+    if (!flexy) return;
+    const p = tabAStatus;
+    const q = layoutStatus(flexy);
+    if (p === q) return;
+    const tr = (m, from, to) => (p & m) === from && (q & m) === to;
+    const closeTab = () => { switchToTab(null); actioned = true; };
+    const hideChat = () => { setChatCollapsed(true); actioned = true; };
+    let resetForPanel = false;
+    let actioned = false;
+    let special = 0;
+
+    if (root.classList.contains("external-ytlstm")) {
+      const mY = S_THEATER | S_TAB | S_CHAT_OFF | S_CHAT_ON | S_TWO_COL | S_YTLSTM;
+      if (q & S_FS) {
+      } else if (tr(mY, S_THEATER | S_CHAT_ON | S_TWO_COL | S_YTLSTM, S_THEATER | S_CHAT_OFF | S_TWO_COL | S_YTLSTM)) {
+        special = 3;
+      } else if ((q & (S_THEATER | S_TWO_COL)) === (S_THEATER | S_TWO_COL) && qs("[data-ytlstm-theater-mode]")) {
+        special = 1;
+      } else if ((q & (S_THEATER | S_CHAT_ON | S_TWO_COL)) === (S_THEATER | S_CHAT_ON | S_TWO_COL) &&
+          qs('[is-two-columns_][theater][tyt-chat="+"]')) {
+        special = 2;
+      }
+    }
+
+    if (!special) {
+      const chatMask = S_CHAT_OFF | S_CHAT_ON;
+      if (tr(S_LIST, 0, S_LIST)) lastPanel = "playlist";
+      else if (tr(S_CHAT_ON, 0, S_CHAT_ON)) lastPanel = "chat";
+      else if ((((p & chatMask) && !(q & chatMask)) || tr(chatMask, S_CHAT_ON, S_CHAT_OFF)) && lastPanel === "chat") {
+        lastPanel = lastTab || "";
+        resetForPanel = true;
+      } else if (tr(S_LIST, S_LIST, 0) && lastPanel === "playlist") {
+        lastPanel = lastTab || "";
+        resetForPanel = true;
+      }
+    }
+
+    tabAStatus = q;
+    if (special) {
+      if (special === 1) {
+        if (getA(flexy, "tyt-chat") !== "+") setChatCollapsed(false);
+        if (getA(flexy, "tyt-tab")) switchToTab(null);
+      } else if (special === 2) {
+        setChatCollapsed(true);
       } else {
+        ytBtnCancelTheater();
+        if (lastTab) switchToTab(lastTab);
       }
-    },
-    "ytd-live-chat-frame::detached": (hostElement) => {
-      DEBUG_5084 && void 0;
-      if (!(hostElement instanceof HTMLElement_) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== false)
-        return;
-      if (hostElement.hasAttribute000("tyt-active-chat-frame")) {
-        hostElement.removeAttribute000("tyt-active-chat-frame");
-        if (elements.chat !== hostElement)
-          return;
-        aoChat.disconnect();
-        elements.chat = null;
-        const ytdFlexyElm = elements.flexy;
-        if (ytdFlexyElm) {
-          ytdFlexyElm.removeAttribute000("tyt-chat-collapsed");
-          ytdFlexyElm.setAttribute111("tyt-chat", "");
-        }
+      return;
+    }
+
+    const closeList = () => { lastPanel = lastTab || ""; setPlaylistCollapsed(true); actioned = true; };
+    const closeChat = () => { lastPanel = lastTab || ""; hideChat(); };
+    const cancelTh = () => { ytBtnCancelTheater(); actioned = true; };
+    const bFix = ((q & S_TAB) && bFixForResizedTabLater) || tr(S_TAB, 0, S_TAB);
+    if (tr(S_TWO_COL, S_TWO_COL, 0)) schedule(twoColumnChanged10);
+
+    if (tr(S_TAB | S_LIST, S_LIST, S_TAB | S_LIST)) closeList();
+    if (tr(S_CHAT_ON | S_LIST, S_LIST, S_CHAT_ON | S_LIST) && lastPanel === "chat") closeList();
+    if (tr(255, S_THEATER | S_TAB | S_CHAT_ON | S_TWO_COL, S_TAB | S_CHAT_ON | S_TWO_COL)) closeChat();
+    if (tr(S_TAB | S_LIST, S_TAB, S_TAB | S_LIST) && lastPanel === "playlist") closeTab();
+    if (tr(S_CHAT_ON | S_LIST, S_CHAT_ON, S_CHAT_ON | S_LIST) && lastPanel === "playlist") closeChat();
+    if (tr(S_THEATER | S_TWO_COL | S_LIST, S_THEATER | S_TWO_COL, S_THEATER | S_TWO_COL | S_LIST)) cancelTh();
+    if (tr(S_THEATER | S_TWO_COL | S_LIST, S_TWO_COL | S_LIST, S_THEATER | S_TWO_COL | S_LIST)) closeList();
+
+    if (q & S_FS) {
+      actioned = false;
+    } else if (tr(S_FS, S_FS, 0)) {
+      if (q & S_PANEL) ytBtnCloseEngagementPanels();
+      if ((q & (S_TAB | S_CHAT_ON)) === (S_TAB | S_CHAT_ON)) {
+        if (lastPanel === "chat") closeTab();
+        else if (lastPanel) hideChat();
       }
-    },
-    "ytd-engagement-panel-section-list-renderer::defined": (cProto) => {
-      if (!cProto.attached498 && typeof cProto.attached === "function") {
-        cProto.attached498 = cProto.attached;
-        cProto.attached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-engagement-panel-section-list-renderer::attached"]).catch(console.warn);
-          return this.attached498();
-        };
-      }
-      if (!cProto.detached498 && typeof cProto.detached === "function") {
-        cProto.detached498 = cProto.detached;
-        cProto.detached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-engagement-panel-section-list-renderer::detached"]).catch(console.warn);
-          return this.detached498();
-        };
-      }
-      makeInitAttached("ytd-engagement-panel-section-list-renderer");
-    },
-    "ytd-engagement-panel-section-list-renderer::bindTarget": (hostElement) => {
-      if (hostElement.isConnected && hostElement.matches("#panels.ytd-watch-flexy > ytd-engagement-panel-section-list-renderer[target-id][visibility]")) {
-        hostElement.setAttribute111("tyt-egm-panel", "");
-        panelChanged(hostElement);
-        if (panelObservers.has(hostElement)) return;
-        const observer = new MutationObserver(() => panelChanged(hostElement));
-        panelObservers.set(hostElement, observer);
-        observer.observe(hostElement, { attributes: true, attributeFilter: ["visibility", "hidden"] });
-      }
-    },
-    "ytd-engagement-panel-section-list-renderer::attached": (hostElement) => {
-      if (invalidFlexyParent(hostElement))
-        return;
-      DEBUG_5084 && void 0;
-      if (hostElement instanceof Element)
-        hostElement[__attachedSymbol__] = true;
-      if (!(hostElement instanceof HTMLElement_) || !(hostElement.classList.length > 0) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== true)
-        return;
-      if (!hostElement.matches("#panels.ytd-watch-flexy > ytd-engagement-panel-section-list-renderer"))
-        return;
-      if (hostElement.getAttribute("target-id") === null && hostElement.hasAttribute("visibility") && hostElement.matches('#panels.ytd-watch-flexy > ytd-engagement-panel-section-list-renderer[visibility*="ENGAGEMENT_PANEL_VISIBILITY_"]')) {
-        let tid = "";
-        try {
-          tid = crypto.randomUUID();
-        } catch {
-          tid = Date.now().toString(36) + "-" + Math.random().toString(36).substring(2);
-        }
-        hostElement.setAttribute000("target-id", "tid051-" + tid);
-      }
-      if (hostElement.hasAttribute000("target-id") && hostElement.hasAttribute000("visibility")) {
-        Promise.resolve(hostElement).then(eventMap["ytd-engagement-panel-section-list-renderer::bindTarget"]).catch(console.warn);
-      } else {
-        hostElement.setAttribute000("tyt-egm-panel-jclmd", "");
-        if (!pendingPanels.has(hostElement)) {
-          const observer = new MutationObserver(() => {
-            if (!hostElement.hasAttribute("target-id") || !hostElement.hasAttribute("visibility")) return;
-            releasePendingPanel(hostElement);
-            eventMap["ytd-engagement-panel-section-list-renderer::bindTarget"](hostElement);
-          });
-          pendingPanels.set(hostElement, observer);
-          observer.observe(hostElement, { attributeFilter: ["visibility", "target-id"] });
-        }
-      }
-    },
-    "ytd-engagement-panel-section-list-renderer::detached": (hostElement) => {
-      DEBUG_5084 && void 0;
-      if (!(hostElement instanceof HTMLElement_) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== false)
-        return;
-      if (hostElement.hasAttribute000("tyt-egm-panel")) {
-        panelObservers.get(hostElement)?.disconnect();
-        panelObservers.delete(hostElement);
-        changedPanels.delete(hostElement);
-        visiblePanels.delete(hostElement);
-        hostElement.removeAttribute000("tyt-egm-panel");
-        Promise.resolve(lockSet["updateEgmPanelsLock"]).then(updateEgmPanels).catch(console.warn);
-      } else if (hostElement.hasAttribute000("tyt-egm-panel-jclmd")) {
-        releasePendingPanel(hostElement);
-      }
-    },
-    "ytd-watch-metadata::defined": (cProto) => {
-      if (!cProto.attached498 && typeof cProto.attached === "function") {
-        cProto.attached498 = cProto.attached;
-        cProto.attached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-watch-metadata::attached"]).catch(console.warn);
-          return this.attached498();
-        };
-      }
-      if (!cProto.detached498 && typeof cProto.detached === "function") {
-        cProto.detached498 = cProto.detached;
-        cProto.detached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-watch-metadata::detached"]).catch(console.warn);
-          return this.detached498();
-        };
-      }
-      makeInitAttached("ytd-watch-metadata");
-    },
-    "ytd-watch-metadata::attached": (hostElement) => {
-      if (invalidFlexyParent(hostElement))
-        return;
-      DEBUG_5084 && void 0;
-      if (hostElement instanceof Element)
-        hostElement[__attachedSymbol__] = true;
-      if (!(hostElement instanceof HTMLElement_) || !(hostElement.classList.length > 0) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== true)
-        return;
-      if (plugin.fullChannelNameOnHover.activated)
-        plugin.fullChannelNameOnHover.onNavigateFinish();
-    },
-    "ytd-watch-metadata::detached": (hostElement) => {
-      DEBUG_5084 && void 0;
-      if (!(hostElement instanceof HTMLElement_) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== false)
-        return;
-    },
-    "ytd-playlist-panel-renderer::defined": (cProto) => {
-      if (!cProto.attached498 && typeof cProto.attached === "function") {
-        cProto.attached498 = cProto.attached;
-        cProto.attached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-playlist-panel-renderer::attached"]).catch(console.warn);
-          return this.attached498();
-        };
-      }
-      if (!cProto.detached498 && typeof cProto.detached === "function") {
-        cProto.detached498 = cProto.detached;
-        cProto.detached = function() {
-          if (!inPageRearrange)
-            Promise.resolve(this.hostElement).then(eventMap["ytd-playlist-panel-renderer::detached"]).catch(console.warn);
-          return this.detached498();
-        };
-      }
-      makeInitAttached("ytd-playlist-panel-renderer");
-    },
-    "ytd-playlist-panel-renderer::attached": (hostElement) => {
-      if (invalidFlexyParent(hostElement))
-        return;
-      DEBUG_5084 && void 0;
-      if (hostElement instanceof Element)
-        hostElement[__attachedSymbol__] = true;
-      if (!(hostElement instanceof HTMLElement_) || !(hostElement.classList.length > 0) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== true)
-        return;
-      if (elements.playlist !== hostElement) aoPlayList.disconnect();
-      elements.playlist = hostElement;
-      aoPlayList.observe(hostElement, { attributes: true, attributeFilter: ["hidden", "collapsed", "attr-1y6nu"] });
-      hostElement.incAttribute111("attr-1y6nu");
-    },
-    "ytd-playlist-panel-renderer::detached": (hostElement) => {
-      DEBUG_5084 && void 0;
-      if (!(hostElement instanceof HTMLElement_) || hostElement.closest("noscript"))
-        return;
-      if (hostElement.isConnected !== false)
-        return;
-      if (elements.playlist === hostElement) {
-        aoPlayList.disconnect();
-        elements.playlist = null;
-      }
-    },
-    "relatedElementProvided": (target) => {
-      if (target.closest("[hidden]"))
-        return;
-      elements.related = target;
-      videosElementProvidedPromise.resolve();
-    },
-    "onceInfoExpanderElementProvidedPromised": () => {
-      const ytdFlexyElm = elements.flexy;
-      if (ytdFlexyElm) {
-        ytdFlexyElm.setAttribute111("hide-default-text-inline-expander", "");
-      }
-    },
-    "refreshSecondaryInner": (lockId) => {
-      if (lockGet["refreshSecondaryInnerLock"] !== lockId)
-        return;
-      const ytdFlexyElm = elements.flexy;
-      if (ytdFlexyElm && ytdFlexyElm.matches("ytd-watch-flexy[theater][full-bleed-player]:not([full-bleed-no-max-width-columns])")) {
-        ytdFlexyElm.setAttribute111("full-bleed-no-max-width-columns", "");
-      }
-      const related = elements.related;
-      if (related && related.isConnected && !related.closest("#right-tabs #tab-videos")) {
-        document.querySelector("#tab-videos").assignChildren111(null, related, null);
-      }
-      const infoExpander = elements.infoExpander;
-      if (infoExpander && infoExpander.isConnected && !infoExpander.closest("#right-tabs #tab-info")) {
-        document.querySelector("#tab-info").assignChildren111(null, infoExpander, null);
-      } else {
-      }
-      const commentsArea = elements.comments;
-      if (commentsArea) {
-        const isConnected = commentsArea.isConnected;
-        if (isConnected && !commentsArea.closest("#right-tabs #tab-comments")) {
-          const tab = document.querySelector("#tab-comments");
-          tab.assignChildren111(null, commentsArea, null);
-        } else {
-        }
-      }
-    },
-    "yt-navigate-finish": (evt) => {
-      if (flexyObserver) reconcileRecords(flexyObserver.takeRecords());
-      const manager = document.getElementById("page-manager");
-      const ytdAppElm = manager?.matches("ytd-page-manager.style-scope.ytd-app") ? manager : null;
-      const ytdAppCnt = insp(ytdAppElm);
-      pageType = ytdAppCnt ? (ytdAppCnt.data || 0).page : null;
-      const firstPlayer = document.getElementById("player");
-      const flexyArr = firstPlayer ? Array.from(document.getElementsByTagName("ytd-watch-flexy")).filter(owner =>
-        !owner.closest("[hidden]") && (owner.contains(firstPlayer) || owner.querySelector("#player"))) : [];
-      if (!flexyArr.length) {
-        bindFlexy(null);
-        if (plugin.fullChannelNameOnHover.host) plugin.fullChannelNameOnHover.onNavigateFinish();
-      }
-      if (flexyArr.length === 1) {
-        elements.flexy = flexyArr[0];
-        if (isRightTabsInserted) {
-          bindFlexy(elements.flexy);
-          Promise.resolve(lockSet["refreshSecondaryInnerLock"]).then(eventMap["refreshSecondaryInner"]).catch(console.warn);
-          Promise.resolve(lockSet["removeKeepCommentsScrollerLock"]).then(removeKeepCommentsScroller).catch(console.warn);
-        } else {
-          navigateFinishedPromise.resolve();
-          if (plugin.minibrowser.toUse)
-            plugin.minibrowser.activate();
-          if (plugin.autoExpandInfoDesc.toUse)
-            plugin.autoExpandInfoDesc.activate();
-          if (plugin.fullChannelNameOnHover.toUse)
-            plugin.fullChannelNameOnHover.activate();
-        }
-        const chat = elements.chat;
-        if (chat instanceof Element) {
-          chat.setAttribute111("tyt-active-chat-frame", "CF");
-        }
-        const infoExpander = elements.infoExpander;
-        if (infoExpander && infoExpander.closest("#right-tabs")) {
-          Promise.resolve(lockSet["infoFixLock"]).then(infoFix).catch(console.warn);
-        }
-        Promise.resolve(lockSet["layoutFixLock"]).then(layoutFix);
-        if (plugin.fullChannelNameOnHover.activated)
-          plugin.fullChannelNameOnHover.onNavigateFinish();
-      }
-    },
-    "onceInsertRightTabs": () => {
-      const related = elements.related;
-      let rightTabs = document.querySelector("#right-tabs");
-      if (!document.querySelector("#right-tabs") && related) {
-        getLangForPage();
-        const newElm = buildTabs();
-        inPageRearrange = true;
-        related.parentNode.insertBefore000(newElm, related);
-        inPageRearrange = false;
-        rightTabs = newElm;
-        rightTabs.querySelector('[tyt-tab-content="#tab-comments"]').classList.add("tab-btn-hidden");
-        const secondaryWrapper = document.createElement("secondary-wrapper");
-        secondaryWrapper.classList.add("tabview-secondary-wrapper");
-        secondaryWrapper.id = "secondary-inner-wrapper";
-        const secondaryInner = document.querySelector("#secondary-inner.style-scope.ytd-watch-flexy");
-        inPageRearrange = true;
-        secondaryWrapper.replaceChildren000(...secondaryInner.childNodes);
-        secondaryInner.insertBefore000(secondaryWrapper, secondaryInner.firstChild);
-        inPageRearrange = false;
-        rightTabs.querySelector("#material-tabs").addEventListener("click", eventMap["tabs-btn-click"], true);
-        inPageRearrange = true;
-        if (!rightTabs.closest("secondary-wrapper"))
-          secondaryWrapper.appendChild000(rightTabs);
-        inPageRearrange = false;
-      }
-      if (rightTabs) {
-        isRightTabsInserted = true;
-        const ioTabBtns = new IntersectionObserver((entries) => {
-          for (const entry of entries) {
-            const rect = entry.boundingClientRect;
-            entry.target.classList.toggle("tab-btn-visible", rect.width && rect.height);
-          }
-        }, { rootMargin: "0px" });
-        for (const btn of document.querySelectorAll(".tab-btn[tyt-tab-content]")) {
-          ioTabBtns.observe(btn);
-        }
-        if (!related.closest("#right-tabs")) {
-          document.querySelector("#tab-videos").assignChildren111(null, related, null);
-        }
-        const infoExpander = elements.infoExpander;
-        if (infoExpander && !infoExpander.closest("#right-tabs")) {
-          document.querySelector("#tab-info").assignChildren111(null, infoExpander, null);
-        }
-        const commentsArea = elements.comments;
-        if (commentsArea && !commentsArea.closest("#right-tabs")) {
-          document.querySelector("#tab-comments").assignChildren111(null, commentsArea, null);
-        }
-        rightTabsProvidedPromise.resolve();
-        roRightTabs.disconnect();
-        roRightTabs.observe(rightTabs);
-        const ytdFlexyElm = elements.flexy;
-        bindFlexy(ytdFlexyElm);
-        Promise.resolve(lockSet["fixInitialTabStateLock"]).then(eventMap["fixInitialTabStateFn"]).catch(console.warn);
-      }
-    },
-    "twoColumnChanged10": (lockId) => {
-      if (lockId !== lockGet["twoColumnChanged10Lock"])
-        return;
-      for (const continuation of document.querySelectorAll("#tab-videos ytd-watch-next-secondary-results-renderer ytd-continuation-item-renderer")) {
-        if (continuation.closest("[hidden]"))
-          continue;
-        const cnt = insp(continuation);
-        if (typeof cnt.showButton === "boolean") {
-          if (cnt.showButton === false)
-            continue;
-          cnt.showButton = false;
-          const behavior = cnt.ytRendererBehavior || cnt;
-          if (typeof behavior.invalidate === "function") {
-            behavior.invalidate(false);
-          }
-        }
-      }
-    },
-    "tabsStatusCorrection": (lockId) => {
-      if (lockId !== lockGet["tabsStatusCorrectionLock"])
-        return;
-      const ytdFlexyElm = elements.flexy;
-      if (!ytdFlexyElm)
-        return;
-      const p = tabAStatus;
-      const q = calculationFn(p, 1 | 2 | 4 | 8 | 16 | 32 | 64 | 128 | 4096);
-      let resetForPanelDisappeared = false;
-      if (p !== q) {
-        let actioned = false;
-        let special = 0;
-        if (plugin["external.ytlstm"].activated) {
-          if (q & 64) {
-          } else if ((p & (1 | 2 | 4 | 8 | 16 | 4096)) === (1 | 0 | 0 | 8 | 16 | 4096) && (q & (1 | 2 | 4 | 8 | 16 | 4096)) === (1 | 0 | 4 | 0 | 16 | 4096)) {
-            special = 3;
-          } else if ((q & (1 | 16)) === (1 | 16) && document.querySelector("[data-ytlstm-theater-mode]")) {
-            special = 1;
-          } else if ((q & (1 | 8 | 16)) === (1 | 8 | 16) && document.querySelector('[is-two-columns_][theater][tyt-chat="+"]')) {
-            special = 2;
-          }
-        }
-        if (special) {
-        } else if ((p & 128) === 0 && (q & 128) === 128) {
-          lastPanel = "playlist";
-        } else if ((p & 8) === 0 && (q & 8) === 8) {
-          lastPanel = "chat";
-        } else if (((p & 4) == 4 && (q & (4 | 8)) == (0 | 0) || (p & 8) == 8 && (q & (4 | 8)) === (0 | 0)) && lastPanel === "chat") {
-          lastPanel = lastTab || "";
-          resetForPanelDisappeared = true;
-        } else if ((p & (4 | 8)) === 8 && (q & (4 | 8)) === 4 && lastPanel === "chat") {
-          lastPanel = lastTab || "";
-          resetForPanelDisappeared = true;
-        } else if ((p & 128) === 128 && (q & 128) === 0 && lastPanel === "playlist") {
-          lastPanel = lastTab || "";
-          resetForPanelDisappeared = true;
-        }
-        tabAStatus = q;
-        if (special) {
-          if (special === 1) {
-            if (ytdFlexyElm.getAttribute("tyt-chat") !== "+") {
-              ytBtnExpandChat();
-            }
-            if (ytdFlexyElm.getAttribute("tyt-tab")) {
-              switchToTab(null);
-            }
-          } else if (special === 2) {
-            ytBtnCollapseChat();
-          } else if (special === 3) {
-            ytBtnCancelTheater();
-            if (lastTab) {
-              switchToTab(lastTab);
-            }
-          }
-          return;
-        }
-        let bFixForResizedTab = false;
-        if ((q ^ 2) === 2 && bFixForResizedTabLater) {
-          bFixForResizedTab = true;
-        }
-        if ((p & 16) === 16 & (q & 16) === 0) {
-          Promise.resolve(lockSet["twoColumnChanged10Lock"]).then(eventMap["twoColumnChanged10"]).catch(console.warn);
-        }
-        if ((p & 2) === 2 ^ (q & 2) === 2 && (q & 2) === 2) {
-          bFixForResizedTab = true;
-        }
-        if ((p & 2) === 0 && (q & 2) === 2 && (p & 128) === 128 && (q & 128) === 128) {
-          lastPanel = lastTab || "";
-          ytBtnClosePlaylist();
-          actioned = true;
-        }
-        if ((p & (8 | 128)) === (0 | 128) && (q & (8 | 128)) === (8 | 128) && lastPanel === "chat") {
-          lastPanel = lastTab || "";
-          ytBtnClosePlaylist();
-          actioned = true;
-        }
-        if ((p & (1 | 2 | 4 | 8 | 16 | 32 | 64 | 128)) === (1 | 2 | 0 | 8 | 16) && (q & (1 | 2 | 4 | 8 | 16 | 32 | 64 | 128)) === (0 | 2 | 0 | 8 | 16)) {
-          lastPanel = lastTab || "";
-          ytBtnCollapseChat();
-          actioned = true;
-        }
-        if ((p & (2 | 128)) === (2 | 0) && (q & (2 | 128)) === (2 | 128) && lastPanel === "playlist") {
-          switchToTab(null);
-          actioned = true;
-        }
-        if ((p & (8 | 128)) === (8 | 0) && (q & (8 | 128)) === (8 | 128) && lastPanel === "playlist") {
-          lastPanel = lastTab || "";
-          ytBtnCollapseChat();
-          actioned = true;
-        }
-        if ((p & (1 | 16 | 128)) == (1 | 16) && (q & (1 | 16 | 128)) == (1 | 16 | 128)) {
-          ytBtnCancelTheater();
-          actioned = true;
-        }
-        if ((p & (1 | 16 | 128)) == (16 | 128) && (q & (1 | 16 | 128)) == (1 | 16 | 128)) {
-          lastPanel = lastTab || "";
-          ytBtnClosePlaylist();
-          actioned = true;
-        }
-        if ((q & 64) === 64) {
-          actioned = false;
-        } else if ((p & 64) == 64 && (q & 64) === 0) {
-          if ((q & 32) === 32) {
-            ytBtnCloseEngagementPanels();
-          }
-          if ((q & (2 | 8)) === (2 | 8)) {
-            if (lastPanel === "chat") {
-              switchToTab(null);
-              actioned = true;
-            } else if (lastPanel) {
-              ytBtnCollapseChat();
-              actioned = true;
-            }
-          }
-        } else if ((p & (1 | 2 | 8 | 16 | 32)) === (1 | 0 | 0 | 16 | 0) && (q & (1 | 2 | 8 | 16 | 32)) === (1 | 0 | 8 | 16 | 0)) {
-          ytBtnCancelTheater();
-          actioned = true;
-        } else if ((p & (1 | 16 | 32)) === (0 | 16 | 0) && (q & (1 | 16 | 32)) === (0 | 16 | 32) && (q & (2 | 8)) > 0) {
-          if (q & 2) {
-            switchToTab(null);
-            actioned = true;
-          }
-          if (q & 8) {
-            ytBtnCollapseChat();
-            actioned = true;
-          }
-        } else if ((p & (1 | 16 | 8 | 2)) === (16 | 8) && (q & (1 | 16 | 8 | 2)) === 16 && (q & 128) === 0) {
-          if (lastTab) {
-            switchToTab(lastTab);
-            actioned = true;
-          }
-        } else if ((p & 1) === 0 && (q & 1) === 1) {
-          if ((q & 32) === 32) {
-            ytBtnCloseEngagementPanels();
-          }
-          if ((p & 9) === 8 && (q & 9) === 9) {
-            ytBtnCollapseChat();
-          }
-          switchToTab(null);
-          actioned = true;
-        } else if ((p & 3) === 1 && (q & 3) === 3) {
-          ytBtnCancelTheater();
-          actioned = true;
-        } else if ((p & 10) === 2 && (q & 10) === 10) {
-          switchToTab(null);
-          actioned = true;
-        } else if ((p & (8 | 32)) === (0 | 32) && (q & (8 | 32)) === (8 | 32)) {
-          ytBtnCloseEngagementPanels();
-          actioned = true;
-        } else if ((p & (2 | 32)) === (0 | 32) && (q & (2 | 32)) === (2 | 32)) {
-          ytBtnCloseEngagementPanels();
-          actioned = true;
-        } else if ((p & (2 | 8)) === (0 | 8) && (q & (2 | 8)) === (2 | 8)) {
-          ytBtnCollapseChat();
-          actioned = true;
-        } else if ((p & 1) === 1 && (q & (1 | 32)) === (0 | 0)) {
-          if (lastPanel === "chat") {
-            ytBtnExpandChat();
-            actioned = true;
-          } else if (lastPanel === lastTab && lastTab) {
-            switchToTab(lastTab);
-            actioned = true;
-          }
-        }
-        if (!actioned && (q & 128) === 128) {
-          lastPanel = "playlist";
-          if ((q & 2) === 2) {
-            switchToTab(null);
-            actioned = true;
-          }
-        }
-        let shouldDoAutoFix = false;
-        if ((p & 2) === 2 && (q & (2 | 128)) === (0 | 128)) {
-        } else if ((p & 8) === 8 && (q & (8 | 128)) === (0 | 128)) {
-        } else if (!actioned && (p & (1 | 16)) === 16 && (q & (1 | 16 | 8 | 2 | 32 | 64)) === (16 | 0 | 0)) {
-          shouldDoAutoFix = true;
-        } else if ((q & (1 | 2 | 4 | 8 | 16 | 32 | 64 | 128)) === (4 | 16)) {
-          shouldDoAutoFix = true;
-        }
-        if (shouldDoAutoFix) {
-          if (lastPanel === "chat") {
-            ytBtnExpandChat();
-            actioned = true;
-          } else if (lastPanel === "playlist") {
-            ytBtnOpenPlaylist();
-            actioned = true;
-          } else if (lastTab) {
-            switchToTab(lastTab);
-            actioned = true;
-          } else if (resetForPanelDisappeared) {
-            Promise.resolve(lockSet["fixInitialTabStateLock"]).then(eventMap["fixInitialTabStateFn"]).catch(console.warn);
-            actioned = true;
-          }
-        }
-        if (bFixForResizedTab) {
-          bFixForResizedTabLater = false;
-          Promise.resolve(0).then(eventMap["fixForTabDisplay"]).catch(console.warn);
-        }
-        if ((p & 16) === 16 ^ (q & 16) === 16) {
-          Promise.resolve(lockSet["infoFixLock"]).then(infoFix).catch(console.warn);
-          Promise.resolve(lockSet["removeKeepCommentsScrollerLock"]).then(removeKeepCommentsScroller).catch(console.warn);
-          Promise.resolve(lockSet["layoutFixLock"]).then(layoutFix).catch(console.warn);
-        }
-      }
-    },
-    "updateOnVideoIdChanged": (lockId) => {
-      if (lockId !== lockGet["updateOnVideoIdChangedLock"])
-        return;
-      const videoId = tmpLastVideoId;
-      if (!videoId)
-        return;
-      defaultCommentsPending = TAB_AUTO_SWITCH_TO_COMMENTS;
-      switchToDefaultCommentsTab();
-      const bodyRenderer = elements.infoExpanderRendererBack;
-      const bodyRendererNew = elements.infoExpanderRendererFront;
-      if (bodyRendererNew && bodyRenderer) {
-        insp(bodyRendererNew).data = insp(bodyRenderer).data;
-      }
-      Promise.resolve(lockSet["infoFixLock"]).then(infoFix).catch(console.warn);
-    },
-    "fixInitialTabStateFn": async (lockId) => {
-      if (lockGet["fixInitialTabStateLock"] !== lockId)
-        return;
-      const delayTime = fixInitialTabStateK > 0 ? 200 : 1;
-      await delayPn(delayTime);
-      if (lockGet["fixInitialTabStateLock"] !== lockId)
-        return;
-      const kTab = document.querySelector("[tyt-tab]");
-      const qTab = !kTab || kTab.getAttribute("tyt-tab") === "" ? checkElementExist("ytd-watch-flexy[is-two-columns_]", "[hidden]") : null;
-      if (checkElementExist("ytd-playlist-panel-renderer#playlist", "[hidden], [collapsed]")) {
-        DEBUG_5085 && void 0;
+    } else if (tr(S_THEATER | S_TAB | S_CHAT_ON | S_TWO_COL | S_PANEL, S_THEATER | S_TWO_COL, S_THEATER | S_CHAT_ON | S_TWO_COL)) {
+      cancelTh();
+    } else if (tr(S_THEATER | S_TWO_COL | S_PANEL, S_TWO_COL, S_TWO_COL | S_PANEL) && (q & (S_TAB | S_CHAT_ON))) {
+      if (q & S_TAB) closeTab();
+      if (q & S_CHAT_ON) hideChat();
+    } else if (tr(S_THEATER | S_TWO_COL | S_CHAT_ON | S_TAB, S_TWO_COL | S_CHAT_ON, S_TWO_COL) && !(q & S_LIST)) {
+      if (lastTab) { switchToTab(lastTab); actioned = true; }
+    } else if (tr(S_THEATER, 0, S_THEATER)) {
+      if (q & S_PANEL) ytBtnCloseEngagementPanels();
+      if (tr(S_THEATER | S_CHAT_ON, S_CHAT_ON, S_THEATER | S_CHAT_ON)) setChatCollapsed(true);
+      closeTab();
+    } else if (tr(S_THEATER | S_TAB, S_THEATER, S_THEATER | S_TAB)) {
+      cancelTh();
+    } else if (tr(S_TAB | S_CHAT_ON, S_TAB, S_TAB | S_CHAT_ON)) {
+      closeTab();
+    } else if (tr(S_CHAT_ON | S_PANEL, S_PANEL, S_CHAT_ON | S_PANEL) || tr(S_TAB | S_PANEL, S_PANEL, S_TAB | S_PANEL)) {
+      ytBtnCloseEngagementPanels();
+      actioned = true;
+    } else if (tr(S_TAB | S_CHAT_ON, S_CHAT_ON, S_TAB | S_CHAT_ON)) {
+      hideChat();
+    } else if ((p & S_THEATER) && (q & (S_THEATER | S_PANEL)) === 0) {
+      if (lastPanel === "chat") { setChatCollapsed(false); actioned = true; }
+      else if (lastPanel === lastTab && lastTab) { switchToTab(lastTab); actioned = true; }
+    }
+
+    if (!actioned && (q & S_LIST)) {
+      lastPanel = "playlist";
+      if (q & S_TAB) closeTab();
+    }
+
+    const blocked = ((p & S_TAB) && (q & (S_TAB | S_LIST)) === S_LIST) ||
+      ((p & S_CHAT_ON) && (q & (S_CHAT_ON | S_LIST)) === S_LIST);
+    const autoFix = !blocked && (
+      (!actioned && (p & (S_THEATER | S_TWO_COL)) === S_TWO_COL &&
+        (q & (S_THEATER | S_TWO_COL | S_CHAT_ON | S_TAB | S_PANEL | S_FS)) === S_TWO_COL) ||
+      (q & 255) === (S_CHAT_OFF | S_TWO_COL)
+    );
+    if (autoFix) {
+      if (lastPanel === "chat") setChatCollapsed(false);
+      else if (lastPanel === "playlist") setPlaylistCollapsed(false);
+      else if (lastTab) switchToTab(lastTab);
+      else if (resetForPanel) schedule(fixInitialTabStateFn);
+    }
+    if (bFix) {
+      bFixForResizedTabLater = false;
+      deferRun(fixForTabDisplay, 0);
+    }
+    if ((p & S_TWO_COL) !== (q & S_TWO_COL)) {
+      schedule(infoFix);
+      schedule(removeKeepCommentsScroller);
+      schedule(layoutFix);
+    }
+  }
+
+  function updateOnVideoIdChanged() {
+    if (!tmpLastVideoId) return;
+    defaultCommentsPending = true;
+    switchToDefaultCommentsTab();
+    const { infoExpanderRendererBack: back, infoExpanderRendererFront: front } = elements;
+    if (front && back) insp(front).data = insp(back).data;
+    schedule(infoFix);
+  }
+
+  let fixInitialTabStateK = 0;
+  function fixInitialTabStateFn(lockId) {
+    clearTimeout(initTabTimer);
+    initTabTimer = setTimeout(() => {
+      initTabTimer = 0;
+      if (watchPaused || jobs.get(fixInitialTabStateFn) !== lockId) return;
+      const kTab = qs("[tyt-tab]");
+      const qTab = !kTab || getA(kTab, "tyt-tab") === "" ? checkElementExist(`${T_FLEXY}[is-two-columns_]`, S_HIDDEN) : null;
+      if (checkElementExist(S_LIST_EL, S_EXCLUDED)) {
         switchToTab(null);
-      } else if (checkElementExist("ytd-live-chat-frame#chat", "[hidden], [collapsed]")) {
-        DEBUG_5085 && void 0;
+      } else if (checkElementExist(S_CHAT, S_EXCLUDED)) {
         switchToTab(null);
-        if (checkElementExist("ytd-watch-flexy[theater]", "[hidden]")) {
-          ytBtnCollapseChat();
-        }
-      } else if (qTab) {
-        const hasTheater = qTab.hasAttribute("theater");
-        if (!hasTheater) {
-          DEBUG_5085 && void 0;
-          const btn0 = document.querySelector('a[tyt-tab-content="#tab-comments"]:not(.tab-btn-hidden)') || document.querySelector('a[tyt-tab-content="#tab-videos"]:not(.tab-btn-hidden)') || document.querySelector(".tab-btn:not(.tab-btn-hidden)");
-          if (btn0) {
-            switchToTab(btn0);
-          } else {
-            switchToTab(null);
-          }
-        } else {
-          DEBUG_5085 && void 0;
-          switchToTab(null);
-        }
-      } else {
-        DEBUG_5085 && void 0;
+        if (checkElementExist(`${T_FLEXY}[theater]`, S_HIDDEN)) setChatCollapsed(true);
+      } else if (qTab && !hasA(qTab, A_EGM)) {
+        const btn = !hasA(qTab, "theater") && (
+          qs(`a${S_CM_BTN}:not(.${C_BTN_HIDDEN})`) ||
+          qs(`a[${A_TAB_CONTENT}="#tab-videos"]:not(.${C_BTN_HIDDEN})`) ||
+          qs(`.tab-btn:not(.${C_BTN_HIDDEN})`)
+        );
+        switchToTab(btn || null);
       }
       fixInitialTabStateK++;
-    },
-    "tabs-btn-click": (evt) => {
-      const target = evt.target;
-      if (target instanceof HTMLElement_ && target.classList.contains("tab-btn") && target.hasAttribute000("tyt-tab-content")) {
-        evt.preventDefault();
-        evt.stopPropagation();
-        evt.stopImmediatePropagation();
-        const activeLink = target;
-        defaultCommentsPending = false;
-        switchToTab(activeLink);
+    }, fixInitialTabStateK > 0 ? 200 : 1);
+  }
+
+  function onTabActivate(evt) {
+    const target = evt.target.closest(".tab-btn");
+    if (!target) return;
+    const font = evt.target.closest(".font-size-btn");
+    if (font) {
+      evt.preventDefault();
+      evt.stopPropagation();
+      const panel = tabs?.querySelector(getA(target, A_TAB_CONTENT));
+      if (!panel) return;
+      const step = font.classList.contains("font-size-plus") ? 1 : -1;
+      const next = Math.min(20, Math.max(5, Math.round((+panel.style.zoom || 1) * 10) + step)) / 10;
+      panel.style.zoom = String(next);
+      writeStore("localStorage", zoomKey(panel.id), String(next));
+      return;
+    }
+    if (hasA(target, A_TAB_CONTENT)) {
+      evt.preventDefault();
+      evt.stopPropagation();
+      evt.stopImmediatePropagation();
+      defaultCommentsPending = false;
+      switchToTab(target);
+    }
+  }
+
+  const ceHooks = [
+    { tag: T_FLEXY, defined: patchFlexy },
+    { tag: T_VIDEOS, attached: onVideosAttached, detached: onVideosDetached },
+    { tag: "ytd-comments", defined: patchComments, attached: onCommentsAttached, detached: onCommentsDetached },
+    { tag: T_CM_HDR, defined: patchCommentsHeader, attached: onCommentsHeaderAttached, detached: onCommentsHeaderDetached, dataChanged: onCommentsHeaderDataChanged },
+    { tag: T_EXP, defined: patchExpander, attached: onExpanderAttached, detached: onExpanderDetached },
+    { tag: T_DESC, attached: onDescBodyAttached, detached: onDescBodyDetached, rawAttach: true },
+    { tag: "ytd-live-chat-frame", defined: patchChat, attached: onChatAttached, detached: onChatDetached },
+    { tag: T_EGM, attached: onEgmPanelAttached, detached: onEgmPanelDetached },
+    { tag: "ytd-watch-metadata", attached: () => bindChannel(elements.flexy) },
+    { tag: "ytd-playlist-panel-renderer", attached: onPlaylistAttached, detached: onPlaylistDetached }
+  ];
+  const hooksByTag = new Map(ceHooks.map(h => [h.tag, h]));
+
+  function dispatchHook(hook, method, host) {
+    const fn = hook[method];
+    if (!fn) return;
+    deferRun(node => {
+      if (method === "detached") {
+        if (isEl(node) && !node.isConnected && !node.closest("noscript")) return fn(node);
+        return;
+      }
+      if (hook.rawAttach) return fn(node);
+      if (isEl(node) && node.isConnected && node.classList.length && !node.closest("noscript") && !invalidFlexyParent(node)) {
+        return fn(node);
+      }
+    }, host);
+  }
+
+  function mountTabs() {
+    const flexy = elements.flexy;
+    const inner = flexy?.querySelector("#secondary-inner");
+    if (!inner?.isConnected) return;
+    const related = qs("#related:not(#right-tabs *)", inner) ||
+      (flexy.contains(elements.related) ? elements.related : qs("#related", flexy));
+    if (!related || related.closest(S_HIDDEN)) return;
+    elements.related = related;
+    const first = !tabs;
+    const restoring = !first && !tabs.isConnected;
+    if (first) {
+      getLangForPage();
+      tabs = buildTabs();
+      qs("#tab-btn3", tabs).classList.add(C_BTN_HIDDEN);
+      const bar = qs("#material-tabs", tabs);
+      on(bar, "click", onTabActivate, true);
+      on(bar, "keydown", evt => {
+        if (evt.target.matches(".tab-btn") && (evt.key === "Enter" || evt.key === " ")) onTabActivate(evt);
+      });
+      observeWatch(roRightTabs, tabs);
+    }
+
+    // Preserve tab selection and observers across replacements of either sidebar ancestor.
+    let wrapper = qs(":scope > secondary-wrapper", inner);
+    rearrange(() => {
+      if (!wrapper) {
+        wrapper = htmlElm("secondary-wrapper", { class: "tabview-secondary-wrapper", id: "secondary-inner-wrapper" });
+        wrapper.append(...inner.childNodes);
+        inner.append(wrapper);
+      }
+      if (tabs.parentNode !== wrapper) wrapper.append(tabs);
+    });
+    elements.secondaryWrapper = wrapper;
+    place(qs("#tab-videos", tabs), related);
+    const infoPlaced = elements.infoExpander?.isConnected && place(qs(P_INFO, tabs), elements.infoExpander);
+    if (elements.comments?.isConnected) place(qs(P_COMMENTS, tabs), elements.comments);
+    if (infoPlaced) schedule(infoFix);
+
+    if (restoring) {
+      for (const host of qsa(`ytd-comments, ${T_CM_HDR}, ${T_EXP}, [tyt-info-renderer]`, tabs)) {
+        const hook = hooksByTag.get(host.localName);
+        if (hook?.attached) dispatchHook(hook, "attached", host);
+        if (host.localName === T_CM_HDR) deferRun(onCommentsHeaderDataChanged, host);
+      }
+      schedule(infoFix);
+      layoutFix();
+    }
+    if (first) {
+      isRightTabsInserted = true;
+      rightTabsProvidedPromise.resolve();
+      bindFlexy(flexy);
+      schedule(fixInitialTabStateFn);
+    }
+  }
+
+  const staticWatchObs = [aoChat, aoComment, aoPlayList, ioComment, roRightTabs, channelResize];
+  function disconnectWatchObservers() {
+    clearTimeout(initTabTimer);
+    initTabTimer = 0;
+    jobs.clear();
+    for (const obs of staticWatchObs) obs.disconnect();
+    headerMutationObserver?.disconnect();
+    inlineObserver?.disconnect();
+    flexyObserver?.disconnect();
+    for (const obs of panelObservers.values()) obs.disconnect();
+    for (const obs of pendingPanels.values()) obs.disconnect();
+    for (const rec of mirrorObservers.values()) rec.observer.disconnect();
+    for (const [cnt, { cancel, frame, args }] of pendingChat) {
+      cancel();
+      if ((cnt.hostElement || cnt).isConnected && frame.isConnected) {
+        pausedChat.set(cnt, { frame, args });
       }
     }
-  };
-  Promise.all([videosElementProvidedPromise, navigateFinishedPromise]).then(eventMap["onceInsertRightTabs"]).catch(console.warn);
-  Promise.all([navigateFinishedPromise, infoExpanderElementProvidedPromise]).then(eventMap["onceInfoExpanderElementProvidedPromised"]).catch(console.warn);
-  const isCustomElementsProvided = typeof customElements !== "undefined" && typeof (customElements || 0).whenDefined === "function";
-  const promiseForCustomYtElementsReady = isCustomElementsProvided ? Promise.resolve(0) : new Promise((callback) => {
-    const EVENT_KEY_ON_REGISTRY_READY = "ytI-ce-registry-created";
-    if (typeof customElements === "undefined") {
-      if (!("__CE_registry" in document)) {
-        Object.defineProperty(document, "__CE_registry", {
-          get() {
-          },
-          set(nv) {
-            if (typeof nv == "object") {
-              delete this.__CE_registry;
-              this.__CE_registry = nv;
-              this.dispatchEvent(new CustomEvent(EVENT_KEY_ON_REGISTRY_READY));
-            }
-            return true;
-          },
-          enumerable: false,
-          configurable: true
-        });
+    pendingChat.clear();
+  }
+
+  function pauseWatch() {
+    watchPaused = true;
+    hasNavigated = true;
+    disconnectWatchObservers();
+  }
+
+  function rebindWatch(flexy) {
+    // Read the current DOM before bindFlexy queues its full layout correction.
+    const chat = qs(`#columns ${S_CHAT}`, flexy);
+    if (chat && chat !== elements.chat) onChatAttached(chat);
+    elements.chat = chat;
+    if (chat) aoChatAttrChangeFn();
+    else {
+      delA(flexy, "tyt-chat-collapsed");
+      delA(flexy, "tyt-chat");
+    }
+    elements.playlist = qs(S_LIST_EL, flexy);
+    aoPlayListAttrChangeFn();
+    for (const [obs, el, opts] of [
+      [roRightTabs, tabs],
+      [aoChat, elements.chat, CHAT_OBS],
+      [aoComment, elements.comments, CM_OBS],
+      [aoPlayList, elements.playlist, LIST_OBS]
+    ]) if (el?.isConnected) obs.observe(el, opts);
+    for (const exp of qsa(`[${A_CM_ENTRY}]`, flexy)) ioComment.observe(exp);
+    if (headerParent?.isConnected) headerMutationObserver?.observe(headerParent, { childList: true });
+    else headerHost = headerParent = null;
+    if (inlineHost?.isConnected) inlineObserver?.observe(inlineHost, INLINE_OBS);
+    else inlineHost = null;
+    const panels = new Set(qsa(egmSel, flexy));
+    for (const panel of panelObservers.keys()) {
+      if (!panels.has(panel) || !hasA(panel, A_TID) || !hasA(panel, A_VIS)) onEgmPanelDetached(panel);
+    }
+    for (const panel of pendingPanels.keys()) releasePendingPanel(panel);
+    for (const panel of panels) {
+      const obs = panelObservers.get(panel);
+      if (obs) {
+        obs.observe(panel, PANEL_OBS);
+        changedPanels.add(panel);
+      } else {
+        onEgmPanelAttached(panel, true);
       }
-      let eventHandler = (evt) => {
-        document.removeEventListener(EVENT_KEY_ON_REGISTRY_READY, eventHandler, false);
-        const f = callback;
-        callback = null;
-        eventHandler = null;
-        f();
-      };
-      document.addEventListener(EVENT_KEY_ON_REGISTRY_READY, eventHandler, false);
+    }
+    syncEgmPanels();
+    for (const [src, rec] of [...mirrorObservers]) {
+      if (flexy.contains(src)) rec.observe();
+      else releaseMirror(src, rec);
+    }
+    bindFlexy(flexy, true);
+    resumeChatRequests();
+  }
+
+  function onNavigateFinish() {
+    if (flexyObserver && !watchPaused) reconcileRecords(flexyObserver.takeRecords());
+    const mgr = doc.getElementById("page-manager");
+    const pageType = insp(mgr?.matches("ytd-page-manager.style-scope.ytd-app") ? mgr : null)?.data?.page ?? null;
+
+    const firstPlayer = doc.getElementById("player");
+    const flexyArr = firstPlayer
+      ? Array.from(doc.getElementsByTagName(T_FLEXY)).filter(owner =>
+          !owner.closest(S_HIDDEN) && (owner.contains(firstPlayer) || qs("#player", owner)))
+      : [];
+    const flexy = flexyArr.length === 1 ? flexyArr[0] : null;
+    const leaving = !flexy || (pageType && pageType !== "watch") || (!isWatchRoute() && (hasNavigated || isRightTabsInserted));
+
+    if (leaving) {
+      disconnectWatchObservers();
+      if (!flexy) { bindFlexy(null); bindChannel(null); }
+      if (hasNavigated || isRightTabsInserted || (pageType && pageType !== "watch")) watchPaused = true;
+      return;
+    }
+
+    const wasPaused = watchPaused;
+    watchPaused = false;
+    elements.flexy = flexy;
+    if (wasPaused) rebindWatch(flexy);
+
+    if (isRightTabsInserted) {
+      if (!wasPaused) bindFlexy(flexy);
+      schedule(refreshSecondaryInner);
+      schedule(removeKeepCommentsScroller);
     } else {
-      callback();
+      navigateFinishedPromise.resolve();
     }
-  });
-  const _retrieveCE = async (nodeName) => {
-    try {
-      isCustomElementsProvided || await promiseForCustomYtElementsReady;
-      await customElements.whenDefined(nodeName);
-    } catch (e) {
+    if (elements.chat instanceof Element) setAttr(elements.chat, A_CHAT_ACTIVE, "CF");
+    if (elements.infoExpander?.closest("#right-tabs")) schedule(infoFix);
+    schedule(layoutFix);
+    bindChannel(flexy);
+  }
+
+  async function retrieveCE(tag) {
+    await customElements.whenDefined(tag);
+    return insp(qs(tag) || doc.createElement(tag)).constructor.prototype;
+  }
+
+  function ceHack() {
+    markLoaded(2);
+    for (const hook of ceHooks) {
+      retrieveCE(hook.tag).then(proto => {
+        if (hook.attached) {
+          for (const method of ["attached", "detached"]) {
+            const orig = proto[method];
+            const backup = method + "498";
+            if (proto[backup] || !isFn(orig)) continue;
+            proto[backup] = orig;
+            proto[method] = function(...args) {
+              const host = this.hostElement || this;
+              if (!inPageRearrange) dispatchHook(hook, method, host);
+              if (method === "attached" && hook.dataChanged) deferRun(hook.dataChanged, host);
+              return orig.apply(this, args);
+            };
+          }
+        }
+        hook.defined?.(proto);
+        if (proto.attached498 && hook.attached) {
+          for (const node of qsa(hook.tag)) dispatchHook(hook, "attached", node);
+        }
+      }).catch(console.warn);
     }
-  };
-  const retrieveCE = async (nodeName) => {
-    try {
-      isCustomElementsProvided || await promiseForCustomYtElementsReady;
-      await customElements.whenDefined(nodeName);
-      const dummy = document.querySelector(nodeName) || document.createElement(nodeName);
-      const cProto = insp(dummy).constructor.prototype;
-      return cProto;
-    } catch (e) {
-    }
-  };
+  }
+
+  Promise.all([videosElementProvidedPromise, navigateFinishedPromise]).then(mountTabs).catch(console.warn);
+  Promise.all([navigateFinishedPromise, infoExpanderElementProvidedPromise]).then(() => {
+    if (elements.flexy) setAttr(elements.flexy, "hide-default-text-inline-expander", "");
+  }).catch(console.warn);
+
   const playerReadyEvents = new AbortController();
   const markPlayerReady = () => {
     if (!window._yt_player) return;
     playerReadyEvents.abort();
-    mLoaded.flag |= 4;
-    document.documentElement.setAttribute111("tabview-loaded", mLoaded.makeString());
+    markLoaded(4);
   };
   const untilPlayerReady = { capture: true, signal: playerReadyEvents.signal };
-  for (const name of ["yt-player-updated", "yt-navigate-finish", "loadedmetadata"])
-    document.addEventListener(name, markPlayerReady, untilPlayerReady);
-  document.addEventListener("load", event => {
-    if (event.target instanceof HTMLScriptElement) markPlayerReady();
-  }, untilPlayerReady);
+  for (const name of ["yt-player-updated", "yt-navigate-finish", "loadedmetadata"]) on(doc, name, markPlayerReady, untilPlayerReady);
+  on(doc, "load", ev => { if (ev.target instanceof HTMLScriptElement) markPlayerReady(); }, untilPlayerReady);
   markPlayerReady();
-  const pendingPanels = new WeakMap();
-  const releasePendingPanel = host => {
-    pendingPanels.get(host)?.disconnect();
-    pendingPanels.delete(host);
-    host.removeAttribute000("tyt-egm-panel-jclmd");
-  };
-  document.addEventListener("yt-navigate-finish", eventMap["yt-navigate-finish"], false);
-  document.addEventListener("animationstart", (evt) => {
-    const f = eventMap[evt.animationName];
-    if (typeof f === "function")
-      f(evt.target);
-  }, capturePassive);
-  mLoaded.flag |= 1;
-  document.documentElement.setAttribute111("tabview-loaded", mLoaded.makeString());
-  promiseForCustomYtElementsReady.then(eventMap["ceHack"]).catch(console.warn);
-  executionFinished = 1;
-} catch (e) {
-}
+
+  on(doc, "yt-navigate-start", pauseWatch, true);
+  on(doc, "yt-navigate-finish", onNavigateFinish, false);
+  on(window, "pagehide", pauseWatch);
+  on(window, "pageshow", onNavigateFinish);
+  on(window, "popstate", onNavigateFinish);
+  on(doc, "animationstart", evt => {
+    if (evt.animationName === "relatedElementProvided") onRelatedProvided(evt.target);
+  }, { capture: true, passive: true });
+
+  markLoaded(1);
+  ceHack();
 }
