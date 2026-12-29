@@ -356,17 +356,18 @@ export default function tabview() {
   const aoChat = makeMO(() => schedule(aoChatAttrChangeFn));
   const aoPlayList = makeMO(() => schedule(aoPlayListAttrChangeFn));
 
-  async function syncCommentsTab(cm, shouldPlace) {
+  async function syncCommentsTab(cm) {
     const lockId = commentsReady = Symbol();
     await rightTabsProvidedPromise;
     if (commentsReady !== lockId || elements.comments !== cm || !cm.isConnected) return;
-    if (shouldPlace) {
-      if (!cm.closest("#right-tabs")) place(qs(P_COMMENTS), cm);
-      else schedule(removeKeepCommentsScroller);
-    }
-    if (shouldPlace || cm.closest(P_COMMENTS)) {
+    const panel = tabs?.isConnected ? qs(P_COMMENTS, tabs) : qs(P_COMMENTS);
+    if (panel && !cm.closest("#right-tabs")) place(panel, cm);
+    else if (cm.closest("#right-tabs")) schedule(removeKeepCommentsScroller);
+    if (cm.closest(P_COMMENTS)) {
       qs(S_CM_BTN)?.classList.toggle(C_BTN_HIDDEN, !!cm.closest(S_HIDDEN));
       switchToDefaultCommentsTab();
+      const hdr = qs(T_CM_HDR, cm);
+      if (hdr && !hasA(hdr, A_H_FIELD)) deferRun(onCommentsHeaderDataChanged, hdr);
     }
   }
 
@@ -383,7 +384,7 @@ export default function tabview() {
       if (st === 2) setAttr(flexy, A_CM_DISABLED, "");
       else if (st === 1) delA(flexy, A_CM_DISABLED);
       schedule(checkCommentsShouldBeHidden);
-      syncCommentsTab(cm, false);
+      syncCommentsTab(cm);
     }
   });
 
@@ -680,7 +681,7 @@ export default function tabview() {
   const invalidFlexyParent = host => {
     if (!isEl(host)) return false;
     const owner = HTMLElement.prototype.closest.call(host, T_FLEXY);
-    return !owner || (!!elements.flexy && elements.flexy !== owner);
+    return !owner || (!!elements.flexy && elements.flexy.isConnected && !elements.flexy.closest(S_HIDDEN) && elements.flexy !== owner);
   };
 
   const nsTemplateObtain = () => {
@@ -858,7 +859,7 @@ export default function tabview() {
     for (const name of [
       "isTwoColumnsChanged_", "defaultTwoColumnLayoutChanged", "updatePlayerLocation",
       "updateCinematicsLocation", "updatePanelsLocation", "swatcherooUpdatePanelsLocation",
-      "updateErrorScreenLocation", "updateFullBleedElementLocations"
+      "updateErrorScreenLocation", "updateFullBleedElementLocations", "updateWatchFeedLocation"
     ]) {
       const orig = cProto[name];
       if (isFn(orig)) cProto[name] = function(...args) { return secondaryInnerFn(() => orig.apply(this, args)); };
@@ -915,13 +916,13 @@ export default function tabview() {
   }
 
   function onCommentsAttached(host) {
-    if (!host || host.id !== "comments") return;
+    if (!host || host.id !== "comments" || hasA(host, "engagement-panel")) return;
     if (elements.comments !== host) aoComment.disconnect();
     elements.comments = host;
     deferRun(settingCommentsVideoId, host);
     observeWatch(aoComment, host, CM_OBS);
     setAttr(host, A_CM_AREA, "");
-    syncCommentsTab(host, true);
+    syncCommentsTab(host);
   }
 
   function onCommentsDetached(host) {
@@ -932,6 +933,56 @@ export default function tabview() {
     elements.comments = null;
     qs(S_CM_BTN)?.classList.add(C_BTN_HIDDEN);
     schedule(removeKeepCommentsScroller);
+  }
+
+  function findWatchComments(flexy) {
+    if (!flexy) return null;
+    const cur = elements.comments;
+    if (cur?.isConnected && flexy.contains(cur) && !cur.closest("noscript") && !hasA(cur, "engagement-panel")) {
+      return cur;
+    }
+    for (const node of qsa("ytd-comments#comments", flexy)) {
+      if (!node.closest("noscript") && !hasA(node, "engagement-panel")) return node;
+    }
+    return null;
+  }
+
+  function adoptComments(flexy = elements.flexy) {
+    const cm = findWatchComments(flexy);
+    if (!cm) return;
+    if (elements.comments !== cm || !hasA(cm, A_CM_AREA)) {
+      onCommentsAttached(cm);
+    } else {
+      observeWatch(aoComment, cm, CM_OBS);
+      syncCommentsTab(cm);
+    }
+    if (tabs?.isConnected && cm.isConnected && !cm.closest("#right-tabs")) {
+      place(qs(P_COMMENTS, tabs), cm);
+      qs(S_CM_BTN)?.classList.toggle(C_BTN_HIDDEN, !!cm.closest(S_HIDDEN));
+      switchToDefaultCommentsTab();
+    }
+    const hdr = cm.closest(P_COMMENTS) && qs(T_CM_HDR, cm);
+    if (hdr && !hasA(hdr, A_H_FIELD)) deferRun(onCommentsHeaderDataChanged, hdr);
+  }
+
+  let belowRoot = null;
+  const rescueComments = () => { if (!watchPaused && elements.flexy) adoptComments(elements.flexy); };
+  const belowObserver = makeMO(() => {
+    if (watchPaused || !elements.flexy || !belowRoot?.isConnected) return;
+    for (const box of belowRoot.children) {
+      if (box.classList?.contains("box")) belowObserver.observe(box, { childList: true });
+    }
+    if (qs("ytd-comments#comments", belowRoot)) schedule(rescueComments);
+  });
+
+  function bindBelow(flexy) {
+    belowObserver.disconnect();
+    belowRoot = flexy ? qs("#below", flexy) : null;
+    if (!belowRoot || watchPaused) return;
+    belowObserver.observe(belowRoot, { childList: true });
+    for (const box of belowRoot.children) {
+      if (box.classList?.contains("box")) belowObserver.observe(box, { childList: true });
+    }
   }
 
   function patchCommentsHeader(cProto) {
@@ -1351,6 +1402,7 @@ export default function tabview() {
   function updateOnVideoIdChanged() {
     if (!tmpLastVideoId) return;
     defaultCommentsPending = true;
+    schedule(rescueComments);
     switchToDefaultCommentsTab();
     const { infoExpanderRendererBack: back, infoExpanderRendererFront: front } = elements;
     if (front && back) insp(front).data = insp(back).data;
@@ -1429,7 +1481,8 @@ export default function tabview() {
         return;
       }
       if (hook.rawAttach) return fn(node);
-      if (isEl(node) && node.isConnected && node.classList.length && !node.closest("noscript") && !invalidFlexyParent(node)) {
+      if (isEl(node) && node.isConnected && (node.classList.length || (node.localName === "ytd-comments" && node.id === "comments")) &&
+          !node.closest("noscript") && !invalidFlexyParent(node)) {
         return fn(node);
       }
     }, host);
@@ -1470,7 +1523,8 @@ export default function tabview() {
     elements.secondaryWrapper = wrapper;
     place(qs("#tab-videos", tabs), related);
     const infoPlaced = elements.infoExpander?.isConnected && place(qs(P_INFO, tabs), elements.infoExpander);
-    if (elements.comments?.isConnected) place(qs(P_COMMENTS, tabs), elements.comments);
+    adoptComments(flexy);
+    bindBelow(flexy);
     if (infoPlaced) schedule(infoFix);
 
     if (restoring) {
@@ -1490,7 +1544,7 @@ export default function tabview() {
     }
   }
 
-  const staticWatchObs = [aoChat, aoComment, aoPlayList, ioComment, roRightTabs, channelResize];
+  const staticWatchObs = [aoChat, aoComment, aoPlayList, ioComment, roRightTabs, channelResize, belowObserver];
   function disconnectWatchObservers() {
     clearTimeout(initTabTimer);
     initTabTimer = 0;
@@ -1560,6 +1614,8 @@ export default function tabview() {
       else releaseMirror(src, rec);
     }
     bindFlexy(flexy, true);
+    adoptComments(flexy);
+    bindBelow(flexy);
     resumeChatRequests();
   }
 
@@ -1568,16 +1624,14 @@ export default function tabview() {
     const mgr = doc.getElementById("page-manager");
     const pageType = insp(mgr?.matches("ytd-page-manager.style-scope.ytd-app") ? mgr : null)?.data?.page ?? null;
 
-    const firstPlayer = doc.getElementById("player");
-    const flexyArr = firstPlayer
-      ? Array.from(doc.getElementsByTagName(T_FLEXY)).filter(owner =>
-          !owner.closest(S_HIDDEN) && (owner.contains(firstPlayer) || qs("#player", owner)))
-      : [];
+    const flexyArr = Array.from(doc.getElementsByTagName(T_FLEXY)).filter(owner =>
+      !owner.closest(S_HIDDEN) && !!qs("#player", owner));
     const flexy = flexyArr.length === 1 ? flexyArr[0] : null;
     const leaving = !flexy || (pageType && pageType !== "watch") || (!isWatchRoute() && (hasNavigated || isRightTabsInserted));
 
     if (leaving) {
       disconnectWatchObservers();
+      belowRoot = null;
       if (!flexy) { bindFlexy(null); bindChannel(null); }
       if (hasNavigated || isRightTabsInserted || (pageType && pageType !== "watch")) watchPaused = true;
       return;
@@ -1594,7 +1648,11 @@ export default function tabview() {
       schedule(removeKeepCommentsScroller);
     } else {
       navigateFinishedPromise.resolve();
+      const existingRelated = qs("#secondary-inner #related:not(#right-tabs *)", flexy);
+      if (existingRelated && !existingRelated.closest(S_HIDDEN)) onRelatedProvided(existingRelated);
     }
+    bindBelow(flexy);
+    schedule(rescueComments);
     if (elements.chat instanceof Element) setAttr(elements.chat, A_CHAT_ACTIVE, "CF");
     if (elements.infoExpander?.closest("#right-tabs")) schedule(infoFix);
     schedule(layoutFix);
@@ -1650,6 +1708,12 @@ export default function tabview() {
 
   on(doc, "yt-navigate-start", pauseWatch, true);
   on(doc, "yt-navigate-finish", onNavigateFinish, false);
+  on(doc, "yt-page-data-updated", () => {
+    if (!watchPaused && elements.flexy) {
+      bindBelow(elements.flexy);
+      schedule(rescueComments);
+    }
+  }, false);
   on(window, "pagehide", pauseWatch);
   on(window, "pageshow", onNavigateFinish);
   on(window, "popstate", onNavigateFinish);

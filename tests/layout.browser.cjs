@@ -178,3 +178,103 @@ test('removing old comments and live chat keeps the replacement panels responsiv
   });
   assert.deepEqual(state, { chat: '-', commentsDisabled: true, tabHidden: false });
 });
+
+test('comments always relocate from #below/.box to #tab-comments across attribute races and late DOM inserts', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route('**/*', route => route.fulfill({
+    contentType: 'text/html',
+    body: '<!doctype html><html lang="ko-KR"><body><ytd-watch-flexy video-id="v1" is-two-columns_="">'
+      + '<div id="player"></div><div id="columns" class="style-scope ytd-watch-flexy">'
+      + '<div id="primary" class="style-scope ytd-watch-flexy"><div id="below" class="style-scope ytd-watch-flexy">'
+      + '<div class="box style-scope ytd-watch-flexy"></div>'
+      + '</div></div>'
+      + '<div id="secondary" class="style-scope ytd-watch-flexy"><div id="secondary-inner" class="style-scope ytd-watch-flexy">'
+      + '<div id="related" class="style-scope ytd-watch-flexy"></div>'
+      + '</div></div></div>'
+      + '<ytd-comments engagement-panel="" class="style-scope ytd-section-list-renderer"></ytd-comments>'
+      + '</ytd-watch-flexy></body></html>'
+  }));
+  await page.goto('https://www.youtube.com/watch?v=v1');
+  await page.evaluate(() => {
+    class CommentsEl extends HTMLElement {
+      get hostElement() { return this; }
+      attached() {}
+      detached() {}
+      _createPropertyObserver() {}
+    }
+    customElements.define('ytd-comments', CommentsEl);
+    window.GM_getValue = (key, fallback) => fallback;
+    window.GM_setValue = () => {};
+    window.GM_addStyle = window.GM_registerMenuCommand = () => {};
+    window.GM_addElement = (parent, name, properties) =>
+      parent.appendChild(Object.assign(document.createElement(name), properties));
+  });
+  await page.addScriptTag({ path: userscript });
+  await page.waitForFunction(() => typeof customElements.get('ytd-comments').prototype.attached498 === 'function');
+
+  // Race 1: ytd-comments attaches with pre-populated data (triggering aoComment before #right-tabs mounts).
+  const race1 = await page.evaluate(async () => {
+    const flexy = document.querySelector('ytd-watch-flexy');
+    flexy.videoId = 'v1';
+    const box = document.querySelector('#below > .box');
+    const cm = document.createElement('ytd-comments');
+    cm.id = 'comments';
+    cm.className = 'style-scope ytd-watch-flexy';
+    cm.isAttached = true;
+    cm.data = { contents: [{ commentThreadRenderer: {} }] };
+    cm.hidden = false;
+    box.appendChild(cm);
+    cm.attached();
+    // Mutate tracked attribute synchronously/immediately to trigger aoComment while rightTabsProvidedPromise is pending.
+    cm.setAttribute('tyt-comments-data-status', '1');
+    await Promise.resolve();
+    document.querySelector('#related').dispatchEvent(
+      new AnimationEvent('animationstart', { animationName: 'relatedElementProvided', bubbles: true })
+    );
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+    for (let i = 0; i < 40 && !document.querySelector('#right-tabs #tab-comments #comments'); i++) {
+      await new Promise(r => setTimeout(r, 20));
+    }
+    return {
+      inTabComments: !!document.querySelector('#right-tabs #tab-comments > ytd-comments#comments'),
+      inBelow: !!document.querySelector('#below ytd-comments#comments'),
+      btnHidden: document.querySelector('#tab-btn3')?.classList.contains('tab-btn-hidden'),
+      activeTab: flexy.getAttribute('tyt-tab'),
+      epUntouched: !document.querySelector('ytd-comments[engagement-panel]')?.closest('#right-tabs')
+    };
+  });
+  assert.deepEqual(race1, {
+    inTabComments: true,
+    inBelow: false,
+    btnHidden: false,
+    activeTab: '#tab-comments',
+    epUntouched: true
+  });
+
+  // Race 2: YouTube lazily inserts a replacement #comments into #below > .box without calling attached().
+  const race2 = await page.evaluate(async () => {
+    const old = document.querySelector('#right-tabs #tab-comments > ytd-comments#comments');
+    old.remove();
+    old.detached();
+    await new Promise(r => setTimeout(r, 20));
+    const box = document.querySelector('#below > .box');
+    const fresh = document.createElement('ytd-comments');
+    fresh.id = 'comments';
+    fresh.className = 'style-scope ytd-watch-flexy';
+    box.appendChild(fresh); // No .attached() call!
+    for (let i = 0; i < 40 && document.querySelector('#right-tabs #tab-comments > ytd-comments#comments') !== fresh; i++) {
+      await new Promise(r => setTimeout(r, 20));
+    }
+    return {
+      rescuedFresh: document.querySelector('#right-tabs #tab-comments > ytd-comments#comments') === fresh,
+      inBelow: !!document.querySelector('#below ytd-comments#comments'),
+      btnHidden: document.querySelector('#tab-btn3')?.classList.contains('tab-btn-hidden')
+    };
+  });
+  assert.deepEqual(race2, { rescuedFresh: true, inBelow: false, btnHidden: false });
+  assert.deepEqual(errors, []);
+});

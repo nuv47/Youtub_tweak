@@ -5,7 +5,7 @@
 // @description       A userscript that enhances YouTube with multiple useful features: optimized video details layout, screenshot capture, dark/light theme toggle, fast-forward controls, and more.
 // @description:ko    YouTube를 다양한 유용한 기능으로 개선하는 사용자 스크립트로, 최적화된 비디오 상세 페이지 레이아웃, 스크린샷 캡처, 다크/라이트 테마 전환, 빠른 앞으로 감기 제어 등을 제공합니다.
 // @namespace   youtub_adguard_local
-// @version     1.1.5.23
+// @version     1.1.5.24
 // @updateURL   https://raw.githubusercontent.com/nuv47/Youtub_tweak/main/main.user.js
 // @downloadURL https://raw.githubusercontent.com/nuv47/Youtub_tweak/main/main.user.js
 // @author      Thalrien.vx,CY Fung
@@ -1846,17 +1846,18 @@ SOFTWARE.
     };
     const aoChat = makeMO(() => schedule(aoChatAttrChangeFn));
     const aoPlayList = makeMO(() => schedule(aoPlayListAttrChangeFn));
-    async function syncCommentsTab(cm, shouldPlace) {
+    async function syncCommentsTab(cm) {
       const lockId = commentsReady = /* @__PURE__ */ Symbol();
       await rightTabsProvidedPromise;
       if (commentsReady !== lockId || elements.comments !== cm || !cm.isConnected) return;
-      if (shouldPlace) {
-        if (!cm.closest("#right-tabs")) place(qs(P_COMMENTS), cm);
-        else schedule(removeKeepCommentsScroller);
-      }
-      if (shouldPlace || cm.closest(P_COMMENTS)) {
+      const panel = tabs?.isConnected ? qs(P_COMMENTS, tabs) : qs(P_COMMENTS);
+      if (panel && !cm.closest("#right-tabs")) place(panel, cm);
+      else if (cm.closest("#right-tabs")) schedule(removeKeepCommentsScroller);
+      if (cm.closest(P_COMMENTS)) {
         qs(S_CM_BTN)?.classList.toggle(C_BTN_HIDDEN, !!cm.closest(S_HIDDEN));
         switchToDefaultCommentsTab();
+        const hdr = qs(T_CM_HDR, cm);
+        if (hdr && !hasA(hdr, A_H_FIELD)) deferRun(onCommentsHeaderDataChanged, hdr);
       }
     }
     const aoComment = makeMO((mutations) => {
@@ -1872,7 +1873,7 @@ SOFTWARE.
         if (st === 2) setAttr(flexy, A_CM_DISABLED, "");
         else if (st === 1) delA(flexy, A_CM_DISABLED);
         schedule(checkCommentsShouldBeHidden);
-        syncCommentsTab(cm, false);
+        syncCommentsTab(cm);
       }
     });
     const ioComment = new IntersectionObserver((entries) => {
@@ -2146,7 +2147,7 @@ SOFTWARE.
     const invalidFlexyParent = (host2) => {
       if (!isEl(host2)) return false;
       const owner = HTMLElement.prototype.closest.call(host2, T_FLEXY);
-      return !owner || !!elements.flexy && elements.flexy !== owner;
+      return !owner || !!elements.flexy && elements.flexy.isConnected && !elements.flexy.closest(S_HIDDEN) && elements.flexy !== owner;
     };
     const nsTemplateObtain = () => {
       let ns = qs(`${T_FLEXY} noscript[ns-template]`);
@@ -2336,7 +2337,8 @@ SOFTWARE.
         "updatePanelsLocation",
         "swatcherooUpdatePanelsLocation",
         "updateErrorScreenLocation",
-        "updateFullBleedElementLocations"
+        "updateFullBleedElementLocations",
+        "updateWatchFeedLocation"
       ]) {
         const orig = cProto[name];
         if (isFn(orig)) cProto[name] = function(...args) {
@@ -2386,13 +2388,13 @@ SOFTWARE.
       };
     }
     function onCommentsAttached(host2) {
-      if (!host2 || host2.id !== "comments") return;
+      if (!host2 || host2.id !== "comments" || hasA(host2, "engagement-panel")) return;
       if (elements.comments !== host2) aoComment.disconnect();
       elements.comments = host2;
       deferRun(settingCommentsVideoId, host2);
       observeWatch(aoComment, host2, CM_OBS);
       setAttr(host2, A_CM_AREA, "");
-      syncCommentsTab(host2, true);
+      syncCommentsTab(host2);
     }
     function onCommentsDetached(host2) {
       if (!hasA(host2, A_CM_AREA)) return;
@@ -2402,6 +2404,54 @@ SOFTWARE.
       elements.comments = null;
       qs(S_CM_BTN)?.classList.add(C_BTN_HIDDEN);
       schedule(removeKeepCommentsScroller);
+    }
+    function findWatchComments(flexy) {
+      if (!flexy) return null;
+      const cur = elements.comments;
+      if (cur?.isConnected && flexy.contains(cur) && !cur.closest("noscript") && !hasA(cur, "engagement-panel")) {
+        return cur;
+      }
+      for (const node of qsa("ytd-comments#comments", flexy)) {
+        if (!node.closest("noscript") && !hasA(node, "engagement-panel")) return node;
+      }
+      return null;
+    }
+    function adoptComments(flexy = elements.flexy) {
+      const cm = findWatchComments(flexy);
+      if (!cm) return;
+      if (elements.comments !== cm || !hasA(cm, A_CM_AREA)) {
+        onCommentsAttached(cm);
+      } else {
+        observeWatch(aoComment, cm, CM_OBS);
+        syncCommentsTab(cm);
+      }
+      if (tabs?.isConnected && cm.isConnected && !cm.closest("#right-tabs")) {
+        place(qs(P_COMMENTS, tabs), cm);
+        qs(S_CM_BTN)?.classList.toggle(C_BTN_HIDDEN, !!cm.closest(S_HIDDEN));
+        switchToDefaultCommentsTab();
+      }
+      const hdr = cm.closest(P_COMMENTS) && qs(T_CM_HDR, cm);
+      if (hdr && !hasA(hdr, A_H_FIELD)) deferRun(onCommentsHeaderDataChanged, hdr);
+    }
+    let belowRoot = null;
+    const rescueComments = () => {
+      if (!watchPaused && elements.flexy) adoptComments(elements.flexy);
+    };
+    const belowObserver = makeMO(() => {
+      if (watchPaused || !elements.flexy || !belowRoot?.isConnected) return;
+      for (const box of belowRoot.children) {
+        if (box.classList?.contains("box")) belowObserver.observe(box, { childList: true });
+      }
+      if (qs("ytd-comments#comments", belowRoot)) schedule(rescueComments);
+    });
+    function bindBelow(flexy) {
+      belowObserver.disconnect();
+      belowRoot = flexy ? qs("#below", flexy) : null;
+      if (!belowRoot || watchPaused) return;
+      belowObserver.observe(belowRoot, { childList: true });
+      for (const box of belowRoot.children) {
+        if (box.classList?.contains("box")) belowObserver.observe(box, { childList: true });
+      }
     }
     function patchCommentsHeader(cProto) {
       if (!cProto.dataChanged498 && isFn(cProto.dataChanged)) {
@@ -2809,6 +2859,7 @@ SOFTWARE.
     function updateOnVideoIdChanged() {
       if (!tmpLastVideoId) return;
       defaultCommentsPending = true;
+      schedule(rescueComments);
       switchToDefaultCommentsTab();
       const { infoExpanderRendererBack: back, infoExpanderRendererFront: front } = elements;
       if (front && back) insp(front).data = insp(back).data;
@@ -2879,7 +2930,7 @@ SOFTWARE.
           return;
         }
         if (hook.rawAttach) return fn(node);
-        if (isEl(node) && node.isConnected && node.classList.length && !node.closest("noscript") && !invalidFlexyParent(node)) {
+        if (isEl(node) && node.isConnected && (node.classList.length || node.localName === "ytd-comments" && node.id === "comments") && !node.closest("noscript") && !invalidFlexyParent(node)) {
           return fn(node);
         }
       }, host2);
@@ -2916,7 +2967,8 @@ SOFTWARE.
       elements.secondaryWrapper = wrapper;
       place(qs("#tab-videos", tabs), related);
       const infoPlaced = elements.infoExpander?.isConnected && place(qs(P_INFO, tabs), elements.infoExpander);
-      if (elements.comments?.isConnected) place(qs(P_COMMENTS, tabs), elements.comments);
+      adoptComments(flexy);
+      bindBelow(flexy);
       if (infoPlaced) schedule(infoFix);
       if (restoring) {
         for (const host2 of qsa(`ytd-comments, ${T_CM_HDR}, ${T_EXP}, [tyt-info-renderer]`, tabs)) {
@@ -2934,7 +2986,7 @@ SOFTWARE.
         schedule(fixInitialTabStateFn);
       }
     }
-    const staticWatchObs = [aoChat, aoComment, aoPlayList, ioComment, roRightTabs, channelResize];
+    const staticWatchObs = [aoChat, aoComment, aoPlayList, ioComment, roRightTabs, channelResize, belowObserver];
     function disconnectWatchObservers() {
       clearTimeout(initTabTimer);
       initTabTimer = 0;
@@ -3001,18 +3053,20 @@ SOFTWARE.
         else releaseMirror(src, rec);
       }
       bindFlexy(flexy, true);
+      adoptComments(flexy);
+      bindBelow(flexy);
       resumeChatRequests();
     }
     function onNavigateFinish() {
       if (flexyObserver && !watchPaused) reconcileRecords(flexyObserver.takeRecords());
       const mgr = doc.getElementById("page-manager");
       const pageType = insp(mgr?.matches("ytd-page-manager.style-scope.ytd-app") ? mgr : null)?.data?.page ?? null;
-      const firstPlayer = doc.getElementById("player");
-      const flexyArr = firstPlayer ? Array.from(doc.getElementsByTagName(T_FLEXY)).filter((owner) => !owner.closest(S_HIDDEN) && (owner.contains(firstPlayer) || qs("#player", owner))) : [];
+      const flexyArr = Array.from(doc.getElementsByTagName(T_FLEXY)).filter((owner) => !owner.closest(S_HIDDEN) && !!qs("#player", owner));
       const flexy = flexyArr.length === 1 ? flexyArr[0] : null;
       const leaving = !flexy || pageType && pageType !== "watch" || !isWatchRoute() && (hasNavigated || isRightTabsInserted);
       if (leaving) {
         disconnectWatchObservers();
+        belowRoot = null;
         if (!flexy) {
           bindFlexy(null);
           bindChannel(null);
@@ -3030,7 +3084,11 @@ SOFTWARE.
         schedule(removeKeepCommentsScroller);
       } else {
         navigateFinishedPromise.resolve();
+        const existingRelated = qs("#secondary-inner #related:not(#right-tabs *)", flexy);
+        if (existingRelated && !existingRelated.closest(S_HIDDEN)) onRelatedProvided(existingRelated);
       }
+      bindBelow(flexy);
+      schedule(rescueComments);
       if (elements.chat instanceof Element) setAttr(elements.chat, A_CHAT_ACTIVE, "CF");
       if (elements.infoExpander?.closest("#right-tabs")) schedule(infoFix);
       schedule(layoutFix);
@@ -3083,6 +3141,12 @@ SOFTWARE.
     markPlayerReady();
     on(doc, "yt-navigate-start", pauseWatch, true);
     on(doc, "yt-navigate-finish", onNavigateFinish, false);
+    on(doc, "yt-page-data-updated", () => {
+      if (!watchPaused && elements.flexy) {
+        bindBelow(elements.flexy);
+        schedule(rescueComments);
+      }
+    }, false);
     on(window, "pagehide", pauseWatch);
     on(window, "pageshow", onNavigateFinish);
     on(window, "popstate", onNavigateFinish);
